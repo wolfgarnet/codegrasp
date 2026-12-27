@@ -40,6 +40,7 @@ type browser struct {
 	// likewise.
 	history *browseHistory
 	marks   *marksPane
+	outline *outlinePane
 	// filter is the tag whose files alone the tree shows, "" for all;
 	// allTree is the whole tree meanwhile.
 	filter  string

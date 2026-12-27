@@ -74,6 +74,7 @@ func (app *app) contextMenu(target codeview.Target) []codeview.MenuItem {
 		references := request
 		references.References = true
 		navigation = append(navigation, codeview.MenuItem{Label: "Find references", Hint: "Ctrl+Shift+click", Action: func() { app.navigate(references) }})
+		navigation = append(navigation, app.usageItems(request)...)
 	}
 	if change != nil {
 		changed := *change

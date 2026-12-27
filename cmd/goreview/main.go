@@ -261,7 +261,10 @@ type app struct {
 	// fit to.
 	fittedColumns int
 	// right holds the code view, and the note editor while it is open.
-	right  *widget.Container
+	right *widget.Container
+	// below holds the panels opened under the panes, across the window:
+	// references, AI answers, the discussion, the pull request's.
+	below  *widget.Container
 	editor *noteEditor
 	search *searchBar
 	// navigator owns Go navigation: the index, back stack, references panel.
@@ -361,8 +364,19 @@ func newApp(reviewed *review.Review, codeFace *text.GoTextFace, listFace *text.F
 	result := &app{scale: scale, tabWidth: viewSettings.TabWidth, face: listFace}
 	result.startTheme(viewSettings.Theme)
 
+	// The window: the panes side by side on top, the panels under both.
 	root := widget.NewContainer(
 		widget.ContainerOpts.BackgroundImage(image.NewNineSliceColor(result.theme.Background)),
+		widget.ContainerOpts.Layout(widget.NewGridLayout(
+			widget.GridLayoutOpts.Columns(1),
+			widget.GridLayoutOpts.Stretch([]bool{true}, []bool{true, false}),
+		)),
+	)
+	result.below = widget.NewContainer(widget.ContainerOpts.Layout(widget.NewGridLayout(
+		widget.GridLayoutOpts.Columns(1),
+		widget.GridLayoutOpts.Stretch([]bool{true}, nil),
+	)))
+	panes := widget.NewContainer(
 		widget.ContainerOpts.Layout(widget.NewGridLayout(
 			widget.GridLayoutOpts.Columns(2),
 			widget.GridLayoutOpts.Stretch([]bool{false, true}, []bool{true}),
@@ -396,6 +410,7 @@ func newApp(reviewed *review.Review, codeFace *text.GoTextFace, listFace *text.F
 	result.view.OnHistory = result.openHistory
 	result.view.OnBlame = result.toggleBlame
 	result.view.OnMarks = result.toggleMarks
+	result.view.OnOutline = result.toggleOutline
 	result.view.OnMarginHover = result.hoverBlame
 	result.view.OnMarginClick = result.openBlameCommit
 	result.view.OnProgress = func(file *review.File) {
@@ -440,8 +455,9 @@ func newApp(reviewed *review.Review, codeFace *text.GoTextFace, listFace *text.F
 		)),
 	)
 	result.left.AddChild(&widgets.FixedHeight{Container: widget.NewContainer()}, widget.NewContainer(), result.list)
-	root.AddChild(widgets.NewSideWidth(result.left, int(380*scale), int(6*scale), scale, &result.theme.Theme))
-	root.AddChild(result.right)
+	panes.AddChild(widgets.NewSideWidth(result.left, int(380*scale), int(6*scale), scale, &result.theme.Theme))
+	panes.AddChild(result.right)
+	root.AddChild(panes, result.below)
 	// Tab is the text editors' own (it types a tab), not a move between
 	// widgets: nothing in the window is reached by Tab.
 	result.ui = &ebitenui.UI{Container: root, DisableDefaultFocus: true}
@@ -452,6 +468,7 @@ func newApp(reviewed *review.Review, codeFace *text.GoTextFace, listFace *text.F
 	result.registerEscapes()
 	result.registerKeyTakers()
 	result.registerPolls()
+	result.window.AddCursor(result.referenceCursor)
 
 	if len(result.entries) > 0 {
 		result.list.SetSelectedEntry(result.entries[0])
@@ -736,6 +753,7 @@ func plain(text string) string {
 func (app *app) registerPolls() {
 	for _, poll := range []func(){
 		app.pollIndex,
+		app.pollCalls,
 		app.pollPull,
 		app.pollDiscussion,
 		app.pollDetect,

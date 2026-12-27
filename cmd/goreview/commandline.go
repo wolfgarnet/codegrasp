@@ -209,6 +209,13 @@ func (app *app) buildCommands() {
 		line.move(1)
 		return
 	}
+	if kind, name, ok := symbolKind(query); ok {
+		heading := &commandEntry{heading: true, section: sectionSymbols, label: sectionSymbols + " · " + kind}
+		line.entries = append([]*commandEntry{heading}, app.kindEntries(kind, name)...)
+		line.selected, line.top = -1, 0
+		line.move(1)
+		return
+	}
 
 	actions := app.actions()
 	byRecent := map[store.Recent]pixframe.Action{}

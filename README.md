@@ -8,7 +8,8 @@ new commits, so after a fix only the changes that changed need another look.
 - Works on any git repository.
 - Notes on changes, or on any lines you select, export as Markdown, to hand
   back to the author.
-- Go code gets go-to-definition and find-references.
+- Go code gets go-to-definition, find-references, implementations, callers
+  and callees, and an outline of the module.
 - Ask an AI agent (Claude, Codex, Gemini) about a change.
 
 ## Install
@@ -186,6 +187,12 @@ again; when they are edited, it stays on its declaration, saying so; when
 the declaration moves to another file, the marks list moves the note there.
 What can't be found is listed as lost, never dropped.
 
+`O` shows the module's outline in place of the tree: each package by
+folder, folded, and in it its types, each with its methods, then functions,
+constants and variables; a click goes to one. `o` shows the outline of the Go
+file on show, in line order. Both are of the working tree, once Go
+navigation has read the module.
+
 `M` shows the marks and notes in place of the tree, by tag, then the notes
 with none. A click on one shows it; a click on a tag shows only the files
 holding it, every folder open, and Escape shows every file again.
@@ -203,8 +210,10 @@ again, typing replaces it. Files are the review's first, then the repository's. 
 letters on, lines holding what you typed show too, the review's first, then
 the repository's (plain text, ignoring case, up to 200). Go functions,
 methods, types, constants and variables are found by name once navigation
-has read the module (`Client.FetchAll` for a method), and so are your notes
-and the pull request's threads by what they say. Empty, it lists
+has read the module (`Client.FetchAll` for a method); `type:`, `func:`,
+`method:`, `const:` or `var:` before a name finds that kind alone, every one
+with no name, and `pkg:` finds packages. Your notes
+and the pull request's threads are found by what they say. Empty, it lists
 what you ran last first. Only actions possible now are listed: no "Write a
 note on the change" without a change in focus.
 
@@ -254,9 +263,10 @@ Click the box in front of a file in the list (`[ ]`, `[-]` part done, `[x]`
 done) to check or uncheck the whole file without opening it. Click a
 change's box to toggle it, a fold to open it, a thread to open or
 close it, and the scrollbar (one tick per change, grey once reviewed) to
-jump. Drag the top edge of a pane under the code (the description, the AI
-panel, references, pull requests) to resize it, and the right edge of the
-file list to widen or narrow it. The line at the bottom shows the keys,
+jump. The panels (the description, the AI panel, references, pull requests)
+open along the bottom of the window, under both the file list and the code;
+drag a panel's top edge to resize it, and the right edge of the file list to
+widen or narrow it. The line at the bottom shows the keys,
 as many as fit.
 
 ## Checks
@@ -365,7 +375,15 @@ scripts.test**), or an indented block by its first line. The question goes
 with that unit's code and the changes under review in it. On a Go name, such
 as a function called in a change, **Explain helper** sends its declaration and
 where it is used, and the menu also offers go to definition and find
-references. Inside a selection, **Explain the selection** asks about just
+references; on a type or method, find implementations (the module's types
+that implement an interface, or the interfaces a type implements); on a
+function or method, find callers and find callees. Calls through interfaces
+and function values count: the first asks work out the module's calls in
+the background, a second or two, and the list shows when ready. The list
+gives each file once, as a heading with its count, and under it each place
+by line number, with the caller or callee, and the line's code coloured as
+in the view, the name asked about picked out. A click goes there and tints
+the line, or marks the name. Inside a selection, **Explain the selection** asks about just
 that, with the change or unit around it. **Explain the selection's
 mechanics** asks how the selected code works inside its function alone,
 step by step: a loop's conditions, what it changes, when it stops, its edge

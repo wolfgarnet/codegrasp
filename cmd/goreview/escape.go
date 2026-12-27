@@ -24,6 +24,7 @@ func (app *app) registerEscapes() {
 		pixframe.Closes(func() bool { return app.navigator.panelOpen }, app.closeReferences),
 		pixframe.Closes(app.historyOpen, app.closeHistory),
 		pixframe.Closes(app.marksOpen, app.closeMarks),
+		pixframe.Closes(app.outlineOpen, app.closeOutline),
 		pixframe.Closes(app.filtered, app.clearFilter),
 		// Search highlights brought back by F3.
 		pixframe.Closes(func() bool { return app.view.SearchActive() }, func() { app.view.SetSearch("") }),

@@ -127,7 +127,7 @@ func TestIdentifierEntries(t *testing.T) {
 		"Explain helper", "Ask about helper…",
 		"Explain this change", "Ask about this change…",
 		"Explain func main", "Ask about func main…",
-		"—", "Go to definition", "Find references",
+		"—", "Go to definition", "Find references", "Find callers", "Find callees",
 		"—", "Mark reviewed", "Write note", "Copy as Markdown",
 	}, labels(application.contextMenu(target)))
 
@@ -150,7 +150,7 @@ func TestIdentifierAtItsDeclaration(t *testing.T) {
 
 	assert.Equal(t, []string{
 		"Explain func helper", "Ask about func helper…",
-		"—", "Find references",
+		"—", "Find references", "Find callers", "Find callees",
 	}, labels(application.contextMenu(target)), "no second Explain for the same unit, no going to where it already is")
 }
 

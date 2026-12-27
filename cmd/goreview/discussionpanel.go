@@ -139,13 +139,13 @@ func (app *app) toggleDiscussion() {
 		return
 	}
 	app.fillDiscussion()
-	app.right.AddChild(panel.panel)
+	app.below.AddChild(panel.panel)
 	panel.open = true
 }
 
 func (app *app) closeDiscussion() {
 	app.view.HighlightAnnotation("")
-	app.right.RemoveChild(app.discussion.panel)
+	app.below.RemoveChild(app.discussion.panel)
 	app.discussion.open = false
 }
 

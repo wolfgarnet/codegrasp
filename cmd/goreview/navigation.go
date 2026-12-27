@@ -55,6 +55,16 @@ type navigator struct {
 	// opened; nil places none.
 	rangeNotes func() []review.RangeNote
 
+	// calls is the call graph of callsIndex, built on first need;
+	// callsBuilding is the index one is being built for, callsResults
+	// delivers it, and pendingUsage is the question waiting for it.
+	calls         *navigate.Calls
+	callsIndex    *navigate.Index
+	callsBuilding *navigate.Index
+	callsResults  chan callsResult
+	callsCancel   context.CancelFunc
+	pendingUsage  func()
+
 	panel      *widgets.FixedHeight
 	panelTitle *widget.Text
 	list       *widget.List
@@ -77,7 +87,12 @@ func (app *app) newNavigator(directory string, face *text.Face) {
 		return
 	}
 	navigator.root = strings.TrimSpace(string(output))
+	app.newNavigatorPanel(face)
+}
 
+// newNavigatorPanel makes the references panel, closed.
+func (app *app) newNavigatorPanel(face *text.Face) {
+	navigator := app.navigator
 	theme := app.theme
 	scale := app.scale
 	navigator.panelTitle = widget.NewText(
@@ -321,23 +336,40 @@ func (app *app) forgetPlaces() {
 }
 
 func (app *app) showReferences(name string, references []navigate.Reference) {
-	navigator := app.navigator
-	title := fmt.Sprintf("%d references to %s — click one to go there, Escape closes", len(references), name)
-	if len(references) > maxReferences {
-		title = fmt.Sprintf("%d references to %s, the first %d listed — Escape closes", len(references), name, maxReferences)
-		references = references[:maxReferences]
-	}
+	title := fmt.Sprintf("%d references to %s", len(references), name)
 	if len(references) == 1 {
-		title = fmt.Sprintf("1 reference to %s — Escape closes", name)
+		title = fmt.Sprintf("1 reference to %s", name)
+	}
+	items := make([]referenceItem, len(references))
+	for index, reference := range references {
+		items[index] = referenceItem{Reference: reference}
+	}
+	app.fillReferences(title, name, items)
+}
+
+// fillReferences shows places in the references panel under title,
+// which says what they are, a heading per file; name is picked out in
+// their code.
+func (app *app) fillReferences(title string, name string, items []referenceItem) {
+	navigator := app.navigator
+	switch {
+	case len(items) > maxReferences:
+		title += fmt.Sprintf(", the first %d listed — Escape closes", maxReferences)
+		items = items[:maxReferences]
+	case len(items) == 1:
+		title += " — Escape closes"
+	default:
+		title += " — click one to go there, Escape closes"
 	}
 	navigator.panelTitle.Label = title
-	entries := make([]any, len(references))
-	for index, reference := range references {
-		entries[index] = reference
+	rows := referenceRows(items, name)
+	entries := make([]any, len(rows))
+	for index, row := range rows {
+		entries[index] = row
 	}
 	navigator.list.SetEntries(entries)
 	if !navigator.panelOpen {
-		app.right.AddChild(navigator.panel)
+		app.below.AddChild(navigator.panel)
 		navigator.panelOpen = true
 	}
 }
@@ -345,19 +377,15 @@ func (app *app) showReferences(name string, references []navigate.Reference) {
 // closeReferences closes the references panel.
 func (app *app) closeReferences() {
 	navigator := app.navigator
-	app.right.RemoveChild(navigator.panel)
+	app.below.RemoveChild(navigator.panel)
 	navigator.panelOpen = false
 }
 
 func (app *app) newReferenceList(face *text.Face) *widget.List {
 	return app.kit.List(0,
-		func(entry any) string {
-			reference := entry.(navigate.Reference)
-			return fmt.Sprintf("%s:%d   %s", reference.Path, reference.Line, strings.TrimSpace(reference.Text))
-		},
-		func(entry any) {
-			app.jump(entry.(navigate.Reference).Location)
-		},
+		func(entry any) string { return app.referenceLabel(entry.(*referenceRow)) },
+		func(entry any) { app.pickReference(entry.(*referenceRow)) },
 		widget.ListOpts.AllowReselect(),
+		widget.ListOpts.EntryProcessBBCode(true), // the code takes its colours
 	)
 }

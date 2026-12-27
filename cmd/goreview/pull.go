@@ -444,12 +444,12 @@ func (app *app) toggleDescription() {
 		app.closeDescription()
 		return
 	}
-	app.right.AddChild(pull.description)
+	app.below.AddChild(pull.description)
 	pull.open = true
 }
 
 func (app *app) closeDescription() {
-	app.right.RemoveChild(app.pull.description)
+	app.below.RemoveChild(app.pull.description)
 	app.pull.open = false
 }
 

@@ -197,6 +197,9 @@ type CodeView struct {
 	OnBlame func()
 	// OnMarks is M while browsing: the marks and notes in the left pane.
 	OnMarks func()
+	// OnOutline is O while browsing, the module's Go declarations in the
+	// left pane, and o, those of the file on show (file true).
+	OnOutline func(file bool)
 	// OnMarginHover tells of the margin's run under the mouse, "" when it
 	// leaves them; OnMarginClick of a click on one, at a line number.
 	OnMarginHover func(key string)
@@ -1599,7 +1602,12 @@ func (view *CodeView) drawCode(screen *ebiten.Image, geometry layout, right bool
 		}
 	}
 	if view.jump.shows(lineIndex, right) {
-		mark(view.jump.start, view.jump.end, theme.Jump)
+		if view.jump.start == view.jump.end {
+			// A place with no name to mark, as a call site: the line.
+			fillFloat(code, codeX, top, endX-codeX, view.lineHeight, faint(theme.Jump))
+		} else {
+			mark(view.jump.start, view.jump.end, theme.Jump)
+		}
 	}
 	if view.hover.shows(lineIndex, right) {
 		x := mark(view.hover.start, view.hover.end, theme.Hover)
@@ -1939,4 +1947,12 @@ func fill(destination *ebiten.Image, rect image.Rectangle, colour color.Color) {
 
 func fillFloat(destination *ebiten.Image, x float64, y float64, width float64, height float64, colour color.Color) {
 	vector.FillRect(destination, float32(x), float32(y), float32(width), float32(height), colour, false)
+}
+
+// faint is a colour at half its opacity, to tint a whole line where a
+// word would take it whole.
+func faint(colour color.Color) color.Color {
+	value := color.NRGBAModel.Convert(colour).(color.NRGBA)
+	value.A /= 2
+	return value
 }

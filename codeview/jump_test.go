@@ -2,6 +2,7 @@ package codeview
 
 import (
 	"image"
+	"image/color"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -194,4 +195,8 @@ func TestHistory(t *testing.T) {
 func ways(history *History) [2]bool {
 	back, forward := history.Ways()
 	return [2]bool{back, forward}
+}
+
+func TestFaint(t *testing.T) {
+	assert.Equal(t, color.NRGBA{R: 10, G: 20, B: 30, A: 0x40}, faint(color.NRGBA{R: 10, G: 20, B: 30, A: 0x80}))
 }

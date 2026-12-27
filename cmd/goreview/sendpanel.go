@@ -136,7 +136,7 @@ func (app *app) openSend() {
 	app.showSendTitle()
 	panel.focusPending = true
 	if !panel.open {
-		app.right.AddChild(panel.panel)
+		app.below.AddChild(panel.panel)
 		panel.open = true
 	}
 }
@@ -240,7 +240,7 @@ func (app *app) closeSend() {
 	}
 	panel.input.Focus(false)
 	panel.input.SetText("")
-	app.right.RemoveChild(panel.panel)
+	app.below.RemoveChild(panel.panel)
 	panel.open = false
 }
 

@@ -1,6 +1,6 @@
 # Codebase — Living Spec
 
-Status: **phase 1 built**, waiting for confirmation.
+Status: **phase 2 built**, waiting for confirmation.
 
 ## Goal
 goreview becomes a tool for reading a repository first and reviewing a
@@ -221,6 +221,75 @@ questions, as they do now.
     read; a file made since shows after browsing again (as the tree
     does).
 
+## Built (phase 2)
+- `navigate.Index.Calls`: the module's call graph. SSA of the module's
+  packages, as navigation loaded them (tests included), their imports
+  created from type information; VTA over every function. Callers and
+  callees are keyed by a function's declaration, so a package and its
+  test variant are one; a closure's calls are its function's; a call
+  through an interface is also a call of the interface's method.
+  `Callers` gives call sites, `Callees` the declarations called, by
+  name. Cancelled by context; a panic in SSA is an error, not a crash.
+  On goreview itself: 1–1.7 s after the 2–5 s load. CHA was not needed.
+- `navigate.Index.Implementations`: for an interface, the module's
+  types implementing it (by value or pointer); for another type, the
+  module's non-empty interfaces it implements; for a method, those
+  types' or interfaces' method of its name. Generic types left out.
+  `Index.Kind` says whether a name is a type, func or method.
+- The context menu on a Go name adds "Find implementations" (type,
+  method), "Find callers" and "Find callees" (func, method). They list
+  in the references panel, titled "3 callers of X", "X calls 5
+  functions". Calls are built in the background on first ask, once per
+  index ("Working out the module's calls — they show when ready"); the
+  question waits and is answered when they are.
+- `O` puts the module's outline in the left pane: a heading per package
+  folder with its name and count, folded (open when there is one);
+  under it types, each followed by its methods, then functions,
+  constants, variables, by name. A method of a type declared in another
+  file of the package sits under it too; one whose type isn't found
+  comes with the functions. `o` outlines the Go file on show, in line
+  order. Tests and files outside the module are left out. A click goes
+  to the declaration and the outline stays. `O`/`o` again or Escape
+  returns to the tree; the outline, marks and history take each other's
+  place. Off at another revision and before the index is ready.
+- The command line: `type:`, `func:` (methods too), `method:`, `const:`,
+  `var:` before a name list that kind alone (every one with no name, by
+  name); `pkg:` lists packages by folder, and picking one opens the
+  outline at it while browsing, else its first file.
+- Help, README.
+- Tests: calls (through an interface, a pointer method, an interface's
+  method, direct, as a value, in a closure, from a call site, callees
+  through an interface and of a closure, not a function, cancelled);
+  implementations both ways and for methods; kinds; in the app: callers
+  waiting for the graph, callees, nothing there, none implemented, no
+  index yet; the module's outline folded and unfolded, a click to code,
+  a file's outline, refusals; kinds in the command line.
+- Differed from the plan:
+  - Implementations, callers and callees list in the references panel,
+    as references do, not in the left pane: they then work in a review
+    as well as while browsing, and Escape and clicks work as they
+    already do.
+  - They are on the context menu only, no keys: the code view has no
+    cursor to name a symbol by key.
+  - `pkg:` lists packages rather than filtering symbols by package.
+
+## Revised after use (phase 2)
+- A click on a caller tints its call line: a jump with no name to mark
+  (a call site, a note) tints the whole line in the jump colour at half
+  strength, until the next click, as a name's mark is.
+- The references panel (references, implementations, callers, callees,
+  notes in other files) lists a heading per file, its path and count,
+  and under it each place: line number, the caller or callee in the
+  function colour, then the line's code highlighted by its language,
+  the name asked about in the accent colour. A heading goes to the
+  file's first place. Callees are in file and line order, so they group
+  by file too.
+- The panels open in a strip along the bottom of the window, under the
+  file list and the code both, so the file list is as tall as the code.
+  The note editor, search bar and reply row stay under the code, as they
+  belong to it.
+- The mouse shows the hand over a place in the references panel.
+
 ## Design notes
 
 ### Home and modes
@@ -307,3 +376,7 @@ and edges; goreview and the Mermaid parser only build them.
 ## Revision history
 - v1 (2026-12-27): spec written. Go first.
 - v2 (2026-12-27): phase 1 built.
+- v3 (2026-12-27): phase 2 built.
+- v4 (2026-12-27): on trying it: the call line tinted, the references
+  list coloured and grouped by file, panels across the bottom, the hand
+  over its places.

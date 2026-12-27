@@ -49,6 +49,7 @@ var keySections = []help.Section{
 	{Name: "Going to code", Keys: []help.Key{
 		{Key: "ctrl+click", Does: "go to the definition (Go)"},
 		{Key: "ctrl+shift+click", Does: "list every reference"},
+		{Key: "right-click a Go name", Does: "find implementations of a type or method; callers and callees of a function, through interfaces and function values"},
 		{Key: "alt+←, backspace, mouse back", Does: "go back"},
 		{Key: "alt+→, mouse forward", Does: "go forward"},
 		{Key: "right-click, shift+F10", Does: "the menu: explain, ask, go to, mark, note, copy, move to group"},
@@ -78,6 +79,7 @@ var keySections = []help.Section{
 		{Key: "c", Does: "on a selection in a file browsed: a note; #words in it are marks (#auth, #hot-path)"},
 		{Key: "right-click", Does: "in a file browsed: Mark its function or type, with #tags"},
 		{Key: "M", Does: "the marks and notes in place of the tree, by tag; a click goes to one, or on a tag shows its files; again or esc, the tree"},
+		{Key: "O / o", Does: "the outline of the module, by package / of the Go file on show, in place of the tree; again or esc, the tree"},
 	}},
 	{Name: "Activity", Keys: []help.Key{
 		{Key: "A", Does: "what the team did over time: commits, lines, files, active days, pull requests and reviews per person"},

@@ -2,6 +2,8 @@ package main
 
 import (
 	"fmt"
+	"path"
+	"slices"
 	"strings"
 	"unicode/utf8"
 
@@ -19,7 +21,112 @@ const maxSymbols = 500
 // symbolEntries are the Go declarations whose names match query, best
 // first, once navigation's index is ready.
 func (app *app) symbolEntries(query string, skip map[store.Recent]bool) []*commandEntry {
-	if query == "" || app.navigator == nil || app.navigator.index == nil {
+	if query == "" {
+		return nil
+	}
+	return app.matchSymbols(query, skip, func(navigate.Symbol) bool { return true })
+}
+
+// symbolKinds are the kinds a query can name before a colon, and the
+// symbols' kinds each takes.
+var symbolKinds = map[string][]string{
+	"type":   {"type"},
+	"func":   {"func", "method"},
+	"method": {"method"},
+	"const":  {"const"},
+	"var":    {"var"},
+	"pkg":    nil, // packages, not declarations
+}
+
+// symbolKind reads a query naming a kind, "type:Square"; ok is false for
+// any other query.
+func symbolKind(query string) (string, string, bool) {
+	kind, name, found := strings.Cut(query, ":")
+	if !found {
+		return "", "", false
+	}
+	kind = strings.ToLower(strings.TrimSpace(kind))
+	if _, known := symbolKinds[kind]; !known {
+		return "", "", false
+	}
+	return kind, strings.TrimSpace(name), true
+}
+
+// kindEntries are the declarations of a kind whose names match name,
+// every one for no name; or for pkg, the packages.
+func (app *app) kindEntries(kind string, name string) []*commandEntry {
+	if kind == "pkg" {
+		return app.packageEntries(name)
+	}
+	kinds := symbolKinds[kind]
+	return app.matchSymbols(name, nil, func(symbol navigate.Symbol) bool { return slices.Contains(kinds, symbol.Kind) })
+}
+
+// packageEntries are the module's packages whose folder or name match
+// query: picking one shows its outline while browsing, else its first
+// file.
+func (app *app) packageEntries(query string) []*commandEntry {
+	if app.navigator == nil || app.navigator.index == nil {
+		return nil
+	}
+	firstFile := map[string]string{}
+	names := map[string]string{}
+	for _, symbol := range outlineSymbols(app.navigator.index.Symbols()) {
+		folder := path.Dir(symbol.Path)
+		if first, ok := firstFile[folder]; !ok || symbol.Path < first {
+			firstFile[folder] = symbol.Path
+		}
+		names[folder] = symbol.Package
+	}
+	type scored struct {
+		entry *commandEntry
+		score int
+	}
+	var found []scored
+	for folder, file := range firstFile {
+		score, positions, ok := palette.MatchPath(query, folder)
+		if query == "" {
+			score, positions, ok = 0, nil, true
+		}
+		if !ok {
+			continue
+		}
+		found = append(found, scored{&commandEntry{
+			section: sectionSymbols, label: folder, positions: positions,
+			hint: "package " + names[folder],
+			run:  func() { app.showPackage(folder, file) },
+		}, score})
+	}
+	slices.SortFunc(found, func(first scored, second scored) int { return strings.Compare(first.entry.label, second.entry.label) })
+	if query != "" {
+		sortScored(found, func(index int) int { return found[index].score })
+	}
+	entries := make([]*commandEntry, len(found))
+	for index, one := range found {
+		entries[index] = one.entry
+	}
+	return entries
+}
+
+// showPackage shows a package: unfolded in the module's outline while
+// browsing the working tree, else its first file.
+func (app *app) showPackage(folder string, file string) {
+	if app.browsing() && app.browser.revision == "" {
+		if app.browser.outline == nil || app.browser.outline.file != "" {
+			app.toggleOutline(false)
+		}
+		if pane := app.browser.outline; pane != nil {
+			pane.open[folder] = true
+			app.listOutline()
+		}
+	}
+	app.jump(navigate.Location{Path: file, Line: 1})
+}
+
+// matchSymbols are the declarations kept whose names match query, best
+// first; every one kept, by name, for no query.
+func (app *app) matchSymbols(query string, skip map[store.Recent]bool, keep func(navigate.Symbol) bool) []*commandEntry {
+	if app.navigator == nil || app.navigator.index == nil {
 		return nil
 	}
 	type scored struct {
@@ -28,7 +135,13 @@ func (app *app) symbolEntries(query string, skip map[store.Recent]bool) []*comma
 	}
 	var found []scored
 	for _, symbol := range app.navigator.index.Symbols() {
+		if !keep(symbol) {
+			continue
+		}
 		score, positions, ok := palette.Match(query, symbol.Name)
+		if query == "" {
+			score, positions, ok = 0, nil, true
+		}
 		if !ok {
 			continue
 		}
@@ -44,7 +157,9 @@ func (app *app) symbolEntries(query string, skip map[store.Recent]bool) []*comma
 			recent: recent,
 		}, score})
 	}
-	sortScored(found, func(index int) int { return found[index].score })
+	if query != "" {
+		sortScored(found, func(index int) int { return found[index].score })
+	}
 	var entries []*commandEntry
 	for index, one := range found {
 		if index == maxSymbols {

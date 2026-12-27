@@ -128,7 +128,7 @@ func (app *app) openPullList() {
 	if panel.open {
 		return
 	}
-	app.right.AddChild(panel.panel)
+	app.below.AddChild(panel.panel)
 	panel.open = true
 	panel.title.Label = "Loading open pull requests…"
 	results := make(chan listResult, 1)
@@ -148,7 +148,7 @@ func (app *app) closePullList() {
 	}
 	panel := app.pull.list
 	panel.input.Focus(false)
-	app.right.RemoveChild(panel.panel)
+	app.below.RemoveChild(panel.panel)
 	panel.open = false
 	panel.results = nil // a read still under way is dropped
 }

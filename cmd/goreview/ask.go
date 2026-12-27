@@ -253,7 +253,7 @@ func (app *app) startAskAbout(target askTarget) {
 		app.clearAsk()
 	}
 	if !panel.open {
-		app.right.AddChild(panel.panel, panel.row)
+		app.below.AddChild(panel.panel, panel.row)
 		panel.open = true
 	}
 	panel.focusPending = true
@@ -440,8 +440,8 @@ func (app *app) closeAsk() {
 	panel := app.asker
 	app.stopAsk()
 	panel.input.Focus(false)
-	app.right.RemoveChild(panel.panel)
-	app.right.RemoveChild(panel.row)
+	app.below.RemoveChild(panel.panel)
+	app.below.RemoveChild(panel.row)
 	panel.open = false
 }
 

@@ -61,6 +61,7 @@ func askApp(t *testing.T, agent ask.Agent) *app {
 	result.view.Notices = result.notices
 	result.view.ShowFile(0)
 	result.right = widget.NewContainer()
+	result.below = widget.NewContainer()
 	result.loader = &session.Loader{Directory: t.TempDir()}
 	result.newAskPanel(&face, agent, nil)
 	result.editor = result.newNoteEditor(&face, notePlaceholder, func(string) {})

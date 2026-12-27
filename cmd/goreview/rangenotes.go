@@ -180,17 +180,12 @@ func (app *app) showOtherNotes(other *otherNotes) {
 		app.notices.Notify("Notes in other files: " + strings.Join(otherWheres(notes), ", ") + " (m exports them)")
 		return
 	}
-	navigator.panelTitle.Label = other.label() + " — click one to go there, Escape closes"
-	entries := make([]any, len(notes))
+	items := make([]referenceItem, len(notes))
 	for index, note := range notes {
 		where := navigate.Location{Path: note.Path, Line: note.First, Column: 1}
-		entries[index] = navigate.Reference{Location: where, Text: firstLine(note.Note)}
+		items[index] = referenceItem{Reference: navigate.Reference{Location: where, Text: firstLine(note.Note)}, prose: true}
 	}
-	navigator.list.SetEntries(entries)
-	if !navigator.panelOpen {
-		app.right.AddChild(navigator.panel)
-		navigator.panelOpen = true
-	}
+	app.fillReferences(other.label(), "", items)
 }
 
 func otherWheres(notes []review.RangeNote) []string {
