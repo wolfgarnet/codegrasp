@@ -35,7 +35,8 @@ go build -o goreview ./cmd/goreview
 ## Use
 
 ```bash
-goreview -C ../some-repo                 # working tree vs HEAD, staged included
+goreview -C ../some-repo                 # browse the repository
+goreview -C ../some-repo HEAD            # working tree vs HEAD, staged included
 goreview -C ../some-repo master...HEAD   # a branch
 goreview -C ../some-repo HEAD~3          # the last three commits
 ```
@@ -128,7 +129,7 @@ when you uncheck one, but only while the whole pull request is on show in
 `github.detect` found. Nothing else is written to GitHub, and nothing at all
 without you asking.
 
-With `github.detect: true` in your configuration, plain `goreview` looks up
+With `github.detect: true` in your configuration, `goreview HEAD` looks up
 the current branch's pull request in the background and, when there is one,
 shows its line, description, threads and checks beside your local diff. It
 fetches nothing, and the diff stays the one you asked git for. Without `gh`,
@@ -153,15 +154,16 @@ a file whole on the right. A click on a folder folds or unfolds it, on a
 file shows it. Without a revision it shows the working tree, as on disk;
 with one, that commit's files. `Shift Shift` finds a file and shows it;
 `Alt+←` and `Alt+→` go between the files shown. Checks and the other
-review keys are off; Go navigation works in the working tree. Set
-`display.start: browse` to open on the repository when goreview is started
-with no arguments.
+review keys are off; Go navigation works in the working tree. Plain
+`goreview`, with no arguments, browses the working tree; set
+`display.start: review` to have it review the uncommitted changes instead.
 
 `B` switches between reviewing and browsing in the same window. From a
 review it browses what you review (the commit picked, the range's last
 commit, or the working tree when the review holds uncommitted changes), at
 the file and line on show; `B` again returns to the review as you left it.
-Started as `goreview browse`, `B` reviews the uncommitted changes.
+Started browsing (plain `goreview`, or `goreview browse`), `B` reviews the
+uncommitted changes.
 
 `L` shows the branch's history in place of the tree, newest first: hash,
 day, author and subject. `F` shows the history of the file or folder picked

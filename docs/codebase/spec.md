@@ -550,9 +550,6 @@ tens of nodes and for hand-written flowcharts. The widget takes nodes
 and edges; goreview and the Mermaid parser only build them.
 
 ## Open questions
-- Should plain `goreview` with no arguments open browse once this is
-  built, or stay on the uncommitted changes? The spec keeps review as
-  the default behind a setting.
 - Mermaid beyond flowcharts: `sequenceDiagram` (needs its own layout),
   and `pie` / `xychart` drawn with pixframe's charts. In or later?
 - Do change requests go in `.git/goreview/` by default, or in the
@@ -586,3 +583,5 @@ and edges; goreview and the Mermaid parser only build them.
 - v13 (2026-12-27): phase 6 built: Markdown rendered in browse and in
   answers, flowcharts drawn, links followed.
 - v14 (2026-12-27): all phases confirmed.
+- v15 (2026-12-27): `display.start` defaults to `browse`, settling the
+  first open question; `goreview HEAD` reviews the uncommitted changes.

@@ -78,8 +78,8 @@ type Config struct {
 		// FilesByPackage lists the files under their packages: a heading
 		// per folder.
 		FilesByPackage bool `yaml:"filesByPackage"`
-		// Start is what goreview opens on with no arguments: review, the
-		// uncommitted changes, or browse, the repository.
+		// Start is what goreview opens on with no arguments: browse, the
+		// repository, or review, the uncommitted changes.
 		Start string `yaml:"start"`
 	} `yaml:"display"`
 
@@ -358,7 +358,7 @@ func Default() Config {
 	config.Display.Theme = "dark"
 	config.Display.ColourMaxKB = scope.DefaultSettings.ColourMaxBytes >> 10
 	config.Display.Effects = true
-	config.Display.Start = "review"
+	config.Display.Start = "browse"
 	config.Themes = map[string]Theme{}
 	config.AI.Explain.Change = "Explain what this change does and why it might have been made. Point out anything that looks wrong."
 	config.AI.Explain.Unit = "Explain what this code does: its purpose, how it works, and what uses it. Point out anything surprising."
