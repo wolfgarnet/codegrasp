@@ -129,7 +129,7 @@ func (app *app) historyOpen() bool {
 func (app *app) placeBrowsePane() {
 	browser := app.browser
 	list := browser.list
-	browser.heading.Label = "Browsing " + browser.name() + " · L: history · O: outline · M: marks · R: requests · B: review"
+	browser.heading.Label = "Browsing " + browser.name() + " · L: history · O: outline · M: marks · R: requests · G I T: graphs · B: review"
 	if browser.filter != "" {
 		shown := "marked #" + browser.filter
 		if browser.filter == untagged {

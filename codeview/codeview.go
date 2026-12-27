@@ -210,6 +210,10 @@ type CodeView struct {
 	// OnOutline is O while browsing, the module's Go declarations in the
 	// left pane, and o, those of the file on show (file true).
 	OnOutline func(file bool)
+	// OnGraph is a graph asked for while browsing: G the calls of the
+	// function at FocusLine, I the module's imports, T the types of the
+	// package on show.
+	OnGraph func(kind Graph)
 	// OnMarginHover tells of the margin's run under the mouse, "" when it
 	// leaves them; OnMarginClick of a click on one, at a line number.
 	OnMarginHover func(key string)

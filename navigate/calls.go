@@ -34,6 +34,11 @@ type Calls struct {
 	// place, so a package and its test variant are one function.
 	callers map[string][]Call
 	callees map[string][]Call
+	// functions, out and in are the graph between the module's
+	// functions, by key, for drawing.
+	functions map[string]Function
+	out       map[string][]graphLink
+	in        map[string][]graphLink
 }
 
 // Calls builds the call graph of the module's functions. It reads the
@@ -84,7 +89,10 @@ func (index *Index) Calls(ctx context.Context) (calls *Calls, err error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
-	calls = &Calls{index: index, callers: map[string][]Call{}, callees: map[string][]Call{}}
+	calls = &Calls{
+		index: index, callers: map[string][]Call{}, callees: map[string][]Call{},
+		functions: map[string]Function{}, out: map[string][]graphLink{}, in: map[string][]graphLink{},
+	}
 	seen := map[string]bool{}
 	_ = callgraph.GraphVisitEdges(graph, func(edge *callgraph.Edge) error {
 		if edge.Site == nil || !edge.Site.Pos().IsValid() {
@@ -105,8 +113,10 @@ func (index *Index) Calls(ctx context.Context) (calls *Calls, err error) {
 		calleeKey := index.key(callee.Object())
 		calls.add(seen, calls.callers, calleeKey, Call{Function: functionName(caller, callee), Location: site, Text: index.lineText(edge.Site.Pos())})
 		calls.addCallee(seen, index.key(caller.Object()), callee, caller)
+		common := edge.Site.Common()
+		calls.link(caller, callee, common.IsInvoke() || common.StaticCallee() == nil)
 		// A call through an interface is also a call of its method.
-		if common := edge.Site.Common(); common.IsInvoke() && common.Method != nil {
+		if common.IsInvoke() && common.Method != nil {
 			calls.add(seen, calls.callers, index.key(common.Method), Call{Function: functionName(caller, callee), Location: site, Text: index.lineText(edge.Site.Pos())})
 		}
 		return nil

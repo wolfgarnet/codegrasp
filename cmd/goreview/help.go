@@ -82,6 +82,8 @@ var keySections = []help.Section{
 		{Key: "M", Does: "the marks and notes in place of the tree, by tag; a click goes to one, or on a tag shows its files; again or esc, the tree"},
 		{Key: "R", Does: "a change request on the selection; with none, the requests in place of the tree, by status, each with its targets"},
 		{Key: "O / o", Does: "the outline of the module, by package / of the Go file on show, in place of the tree; again or esc, the tree"},
+		{Key: "G", Does: "the call graph of the function under the mouse, or the marked line: callers and callees two steps each way; + − depth, a double click centres a function, Enter or Ctrl+click goes to it"},
+		{Key: "I / T", Does: "the graph of the module's imports / of the types of the package on show: embedding and implements"},
 	}},
 	{Name: "Activity", Keys: []help.Key{
 		{Key: "A", Does: "what the team did over time: commits, lines, files, active days, pull requests and reviews per person"},

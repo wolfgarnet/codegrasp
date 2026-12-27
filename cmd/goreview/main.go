@@ -305,6 +305,8 @@ type app struct {
 	overview *groupOverview
 	// activity shows what the team did over time; nil until first opened.
 	activity *activityView
+	// graphs shows the module as a graph; nil until first opened.
+	graphs *graphPage
 	// browser shows the repository to read it; nil until first browsed.
 	browser *browser
 	// notes keeps the notes on lines and the marks: the repository's
@@ -436,6 +438,7 @@ func newApp(reviewed *review.Review, codeFace *text.GoTextFace, listFace *text.F
 	result.view.OnMarks = result.toggleMarks
 	result.view.OnRequest = result.requestKey
 	result.view.OnOutline = result.toggleOutline
+	result.view.OnGraph = result.openGraph
 	result.view.OnMarginHover = result.hoverBlame
 	result.view.OnMarginClick = result.openBlameCommit
 	result.view.OnProgress = func(file *review.File) {

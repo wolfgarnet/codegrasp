@@ -9,7 +9,8 @@ new commits, so after a fix only the changes that changed need another look.
 - Notes on changes, or on any lines you select, export as Markdown, to hand
   back to the author.
 - Go code gets go-to-definition, find-references, implementations, callers
-  and callees, and an outline of the module.
+  and callees, an outline of the module, and graphs of calls, imports and
+  types.
 - Ask an AI agent (Claude, Codex, Gemini) about a change.
 
 ## Install
@@ -192,6 +193,16 @@ folder, folded, and in it its types, each with its methods, then functions,
 constants and variables; a click goes to one. `o` shows the outline of the Go
 file on show, in line order. Both are of the working tree, once Go
 navigation has read the module.
+
+`G` shows the call graph of the function under the mouse, or the line
+marked or last gone to: what calls it and what it calls, two steps each
+way; `+` and `-` change the depth. Calls through an interface or a
+function value are dashed. A click picks a function and says where it is,
+Enter or Ctrl+click goes to its code, a double click centres the graph on it and
+Backspace goes back. `I` shows which of the module's packages import
+which; a double click on one shows its types. `T` shows the types of the
+package on show: what embeds what, and, dashed, what implements which
+interface. Drag to pan, Ctrl+wheel to zoom, `f` to fit, Escape to close.
 
 `M` shows the marks and notes in place of the tree, by tag, then the notes
 with none. A click on one shows it; a click on a tag shows only the files

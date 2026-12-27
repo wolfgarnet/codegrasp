@@ -139,6 +139,12 @@ func (view *CodeView) handleBrowseKeys(shift bool, page float64) {
 		view.OnOutline(false)
 	case typed('o') && view.OnOutline != nil:
 		view.OnOutline(true)
+	case typed('G') && view.OnGraph != nil:
+		view.OnGraph(GraphCalls)
+	case typed('I') && view.OnGraph != nil:
+		view.OnGraph(GraphImports)
+	case typed('T') && view.OnGraph != nil:
+		view.OnGraph(GraphTypes)
 	// A commit's change, from the history, steps as a review does.
 	case view.InSource():
 	case typed(']'):

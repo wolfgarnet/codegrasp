@@ -1,6 +1,6 @@
 # Codebase — Living Spec
 
-Status: **phase 2 built**, waiting for confirmation.
+Status: **phase 5 built**, waiting for confirmation.
 
 ## Goal
 goreview becomes a tool for reading a repository first and reviewing a
@@ -135,7 +135,8 @@ questions, as they do now.
   back; targets marked changed; sending to a fake shell agent.
 
 ### Phase 5: graphs
-- Needs pixframe's `graph` widget (its own spec): nodes with labels,
+- Needs pixframe's `graph` widget, specified in pixframe's
+  `docs/graph/spec.md` (layout, then the widget): nodes with labels,
   directed edges, layered layout left to right or top to bottom, pan,
   zoom, hover, click, and a node marked as the centre.
 - `G` on a function opens its call graph: callers and callees to a
@@ -380,6 +381,55 @@ Differed from the plan:
   line to the one clicked, and the mark stays, so the next Shift+click
   selects from it again. In review and browse alike.
 
+## Built (phase 5)
+- pixframe's graph widget, phases 1 and 2 of its spec, committed there
+  and pinned here.
+- `navigate/graphs.go`:
+  - The call graph keeps the module's functions and the links between
+    them as it is built. `FunctionAround(path, line)` is the function
+    declared around a line. `Around(function, depth, most)` takes a
+    step each way in turn to the depth, at most `most` functions; what
+    is left out is counted on the function it hangs from. A link
+    through an interface or a function value says so.
+  - `Imports()`: the module's packages and which import which, tests
+    left out.
+  - `TypeGraph(path)`: the types of a file's package; what embeds
+    what (struct fields and interfaces), and what implements which of
+    the module's interfaces, either way, with the other packages'
+    types that take part. Empty interfaces and generic types left out.
+- `codeview`: `G`, `I`, `T` while browsing call `OnGraph`.
+  `FocusLine()` is the line a key is about: under the mouse, else the
+  line last gone to, else the marked line, else the top line.
+- `cmd/goreview/graphs.go`: the graph page, over the window like the
+  activity.
+  - `G`: the calls of the function at the focus line, depth 2, at most
+    60 functions, coloured by package; other packages' functions say
+    their package. Waits for the call graph as the callers list does.
+  - `I`: the module's packages, the one on show at the centre.
+  - `T`: the types of the package of the file on show, coloured by
+    struct, interface and other; "embeds" solid, "implements" dashed.
+  - Keys: `+` `-` depth (1 to 6), Backspace the centre before, `f`
+    fit, `G` `I` `T` switch or close, Enter the picked node's code
+    (Ctrl+click goes there at once, as it goes to a definition),
+    Escape closes. The widget's own: drag, wheel, Ctrl+wheel, arrows.
+- Help, the browse heading and the README say the keys.
+- Tests: the graphs of a sample module, cut at depth and at a count;
+  the function around a line; imports; embedding and implements; the
+  focus line; the page: calls, recentring, depth, going to code,
+  imports to types, waiting for the index.
+
+Differed from the plan:
+- A click picks a node and says where it is; Enter or Ctrl+click goes
+  to its code. A
+  click that went to the code would close the graph before a double
+  click could centre it.
+- The import and type graphs have keys of their own, `I` and `T`, as
+  `G` does, rather than living in the outline: the outline is a list
+  in the left pane, with no keys of its own. A double click on a
+  package in the import graph shows its types.
+- Cut nodes are counted on the node they hang from ("+12" in its
+  corner), not on an edge.
+
 ## Design notes
 
 ### Home and modes
@@ -477,3 +527,6 @@ and edges; goreview and the Mermaid parser only build them.
   command, as goreview's agents only read.
 - v8 (2026-12-27): the request's own placeholder; a click marks a line,
   Shift+click selects lines from it.
+- v9 (2026-12-27): phase 4 committed; the graph widget's spec written in
+  pixframe, for phase 5.
+- v10 (2026-12-27): phase 5 built: call, import and type graphs.
