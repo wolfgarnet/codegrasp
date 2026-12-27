@@ -13,6 +13,7 @@ import (
 	"maps"
 	"os"
 	"path"
+	"path/filepath"
 	"regexp"
 	"slices"
 	"strings"
@@ -142,6 +143,18 @@ type Config struct {
 		// is checked, and unmarks it when one is unchecked.
 		MarkViewed bool `yaml:"markViewed"`
 	} `yaml:"github"`
+
+	// Requests are change requests, written while reading code.
+	Requests struct {
+		// Directory is where they are kept, from the repository's top;
+		// "" keeps them in .git/goreview/requests, out of the repository.
+		Directory string `yaml:"directory"`
+		// Command runs an agent that carries a request out, editing the
+		// files: the program and its arguments, the request on its
+		// standard input. None by default: goreview's own agents only
+		// read.
+		Command []string `yaml:"command"`
+	} `yaml:"requests"`
 
 	// Generated are file-name patterns of files a tool makes, marked as
 	// generated besides those that say so in their first lines or in
@@ -521,6 +534,7 @@ func decodeLayer(layer Layer, data []byte, config *Config) ([]string, error) {
 		{"ai.command", len(alone.AI.Command) > 0},
 		{"ai.environment", len(alone.AI.Environment) > 0},
 		{"github.markViewed", alone.GitHub.MarkViewed},
+		{"requests.command", len(alone.Requests.Command) > 0},
 	} {
 		if setting.set {
 			return nil, fmt.Errorf("%s can't be set in the repository's shared file, which any branch can change; set it in your own settings or the repository's private ones", setting.key)
@@ -589,6 +603,12 @@ func (config Config) validate() error {
 	if len(config.AI.Command) > 0 && config.AI.Command[0] == "" {
 		return errors.New("ai.command starts with an empty program name")
 	}
+	if len(config.Requests.Command) > 0 && config.Requests.Command[0] == "" {
+		return errors.New("requests.command starts with an empty program name")
+	}
+	if directory := config.Requests.Directory; directory != "" && (filepath.IsAbs(directory) || !filepath.IsLocal(directory)) {
+		return fmt.Errorf("requests.directory is %q; it must be a folder inside the repository, from its top", directory)
+	}
 	for key, question := range map[string]string{
 		"change":     config.AI.Explain.Change,
 		"unit":       config.AI.Explain.Unit,
@@ -597,6 +617,9 @@ func (config Config) validate() error {
 		"mechanics":  config.AI.Explain.Mechanics,
 		"thread":     config.AI.Explain.Thread,
 		"group":      config.AI.Explain.Group,
+		"why":        config.AI.Explain.Why,
+		"usage":      config.AI.Explain.Usage,
+		"improve":    config.AI.Explain.Improve,
 	} {
 		if strings.TrimSpace(question) == "" {
 			return fmt.Errorf("ai.explain.%s is empty; leave it out for the built-in question", key)

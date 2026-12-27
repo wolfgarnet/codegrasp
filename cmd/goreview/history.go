@@ -99,7 +99,7 @@ func (app *app) openHistory(path bool) {
 		widget.ListOpts.AllowReselect(),
 		widget.ListOpts.EntryProcessBBCode(true), // the hashes take their own colour
 	)
-	browser.history, browser.marks, browser.outline = history, nil, nil
+	browser.history, browser.marks, browser.outline, browser.requests = history, nil, nil, nil
 	app.listHistory()
 	app.placeBrowsePane()
 }
@@ -129,7 +129,7 @@ func (app *app) historyOpen() bool {
 func (app *app) placeBrowsePane() {
 	browser := app.browser
 	list := browser.list
-	browser.heading.Label = "Browsing " + browser.name() + " · L: history · O: outline · M: marks · B: review"
+	browser.heading.Label = "Browsing " + browser.name() + " · L: history · O: outline · M: marks · R: requests · B: review"
 	if browser.filter != "" {
 		shown := "marked #" + browser.filter
 		if browser.filter == untagged {
@@ -147,6 +147,10 @@ func (app *app) placeBrowsePane() {
 	if browser.marks != nil {
 		list = browser.marks.list
 		browser.heading.Label = "Marks and notes · click a tag for its files · M or Escape: files"
+	}
+	if browser.requests != nil {
+		list = browser.requests.list
+		browser.heading.Label = "Change requests · click one to show it, a target to go to it · R or Escape: files"
 	}
 	if history := browser.history; history != nil {
 		list = history.list

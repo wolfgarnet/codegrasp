@@ -141,6 +141,9 @@ type CodeView struct {
 	// mouseRow is the row under the mouse, tinted to follow it; -1 for
 	// none.
 	mouseRow int
+	// marked is the line last clicked, which stays tinted: Shift+click
+	// selects the lines from it to the one clicked.
+	marked markedLine
 	// annotations are what the app put under lines, per file; opened holds
 	// the ones the reviewer opened or closed, by key.
 	annotations map[*review.File][]Annotation
@@ -200,6 +203,10 @@ type CodeView struct {
 	OnBlame func()
 	// OnMarks is M while browsing: the marks and notes in the left pane.
 	OnMarks func()
+	// OnRequest is R while browsing, when the key comes up: a change
+	// request on the selection, or the requests listed.
+	OnRequest  func()
+	requestKey releaseTrigger
 	// OnOutline is O while browsing, the module's Go declarations in the
 	// left pane, and o, those of the file on show (file true).
 	OnOutline func(file bool)
@@ -805,6 +812,7 @@ func (view *CodeView) Update(updateObject *widget.UpdateObject) {
 		view.noteKey.cancel()
 		view.askKey.cancel()
 		view.pullListKey.cancel()
+		view.requestKey.cancel()
 		return // the open menu has the mouse and keys
 	}
 	if !view.Suspended && view.handleFileless() {
@@ -828,8 +836,13 @@ func (view *CodeView) Update(updateObject *widget.UpdateObject) {
 	if !view.Browsing {
 		view.handleNoteKey()
 		view.handleAskKey()
-	} else if view.InSource() {
-		view.handleNoteKey() // notes and marks on the files browsed
+	} else {
+		if view.InSource() {
+			view.handleNoteKey() // notes and marks on the files browsed
+		}
+		if view.requestKey.update('R', !view.Suspended) && !view.Suspended && view.OnRequest != nil {
+			view.OnRequest()
+		}
 	}
 	if !view.Suspended {
 		view.handleKeys()
@@ -1122,6 +1135,14 @@ func (view *CodeView) HasSelection() bool { return !view.selection.Empty() }
 // ClearSelection drops the selection.
 func (view *CodeView) ClearSelection() { view.selection, view.selecting = Selection{}, false }
 
+// HasMarkedLine says a line clicked is marked in the file on show.
+func (view *CodeView) HasMarkedLine() bool {
+	return view.marked.file != nil && view.marked.file == view.file
+}
+
+// ClearMarkedLine forgets the line clicked.
+func (view *CodeView) ClearMarkedLine() { view.marked = markedLine{} }
+
 // copy hands the selection to the host for the clipboard, or with nothing
 // selected the change in focus.
 func (view *CodeView) copy() {
@@ -1290,7 +1311,13 @@ func (view *CodeView) handleMouse() {
 		case cursor.In(geometry.scrollbar):
 			view.dragging = true
 		case cursor.In(geometry.body):
+			if onCode && ebiten.IsKeyPressed(ebiten.KeyShift) && view.selectToMarked(view.rowAt(cursor.Y)) {
+				break
+			}
 			view.click(cursor, geometry)
+			if onCode {
+				view.markLine(view.rowAt(cursor.Y), right)
+			}
 			if onCode && len(view.rows) > 0 {
 				// A selection keeps to the pane it started in.
 				position := view.positionAt(cursor, geometry, right)
@@ -1442,6 +1469,10 @@ func (view *CodeView) drawBody(screen *ebiten.Image, geometry layout) {
 			view.drawSplitRow(screen, body, geometry, index, row, top)
 		default:
 			view.drawUnifiedRow(screen, body, geometry, index, row, top)
+		}
+		if view.marked.shows(view, index) {
+			fillFloat(body, left, top, width, view.lineHeight, markedTint(theme.Text))
+			fillFloat(body, left, top, 3*view.scale, view.lineHeight, theme.Accent)
 		}
 		if index == view.mouseRow && row.Kind != RowFold && row.Kind != RowNote && row.Kind != RowAnnotation &&
 			row.Kind != RowRangeNote && row.Kind != RowOldNote {
@@ -1963,6 +1994,13 @@ func fillFloat(destination *ebiten.Image, x float64, y float64, width float64, h
 
 // faint is a colour at half its opacity, to tint a whole line where a
 // word would take it whole.
+// markedTint is the line last clicked: stronger than the mouse's.
+func markedTint(colour color.Color) color.Color {
+	value := color.NRGBAModel.Convert(colour).(color.NRGBA)
+	value.A = 0x22
+	return value
+}
+
 // mouseTint is the line under the mouse: a wash of the text's colour,
 // which shows on light and dark themes alike, over any line's background.
 func mouseTint(colour color.Color) color.Color {

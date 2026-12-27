@@ -25,6 +25,9 @@ func TestSampleIsTheDefaults(t *testing.T) {
 	if len(loaded.AI.Command) == 0 {
 		loaded.AI.Command = nil
 	}
+	if len(loaded.Requests.Command) == 0 {
+		loaded.Requests.Command = nil
+	}
 	if len(loaded.AI.Quick) == 0 {
 		loaded.AI.Quick = nil
 	}

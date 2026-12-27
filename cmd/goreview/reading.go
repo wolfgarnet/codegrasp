@@ -71,6 +71,11 @@ func (app *app) readingItems(target codeview.Target, unit unitAsk, hasUnit bool)
 			codeview.MenuItem{Label: "Explain the selection", Action: func() { app.askNowAbout(selected, app.explain.Selection) }},
 			codeview.MenuItem{Label: "Ask about the selection…", Action: func() { app.startAskAbout(selected) }},
 		)
+		if first, last, _, ok := app.view.SelectedLines(); ok {
+			items = append(items, codeview.MenuItem{Label: "Change request on the selection…", Action: func() {
+				app.requestOn(target.File, first, last, "the selection")
+			}})
+		}
 	}
 	if !hasUnit {
 		return items
@@ -79,7 +84,12 @@ func (app *app) readingItems(target codeview.Target, unit unitAsk, hasUnit bool)
 	for _, question := range app.readingKinds(unit.name) {
 		items = append(items, codeview.MenuItem{Label: question.label, Action: func() { app.askReading(read, question.kind, question.question) }})
 	}
-	return append(items, codeview.MenuItem{Label: "Ask about " + unit.name + "…", Action: func() { app.startAskAbout(read) }})
+	return append(items,
+		codeview.MenuItem{Label: "Ask about " + unit.name + "…", Action: func() { app.startAskAbout(read) }},
+		codeview.MenuItem{Label: "Change request on " + unit.name + "…", Action: func() {
+			app.openRequestEditor(target.File, app.newRequest(target.File, unit.first, unit.last, read.symbol), "", unit.name)
+		}},
+	)
 }
 
 // readingTarget is a unit of a file browsed, to ask about as code read:

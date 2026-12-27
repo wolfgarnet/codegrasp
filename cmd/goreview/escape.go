@@ -17,6 +17,8 @@ func (app *app) registerEscapes() {
 		pixframe.Closes(func() bool { return app.asker.running }, app.stopAsk),
 		pixframe.Closes(func() bool { return app.grouper != nil && app.grouper.running }, app.stopGrouping),
 		pixframe.Closes(func() bool { return app.asker.open }, app.closeAsk),
+		pixframe.Closes(app.requestRunning, app.stopRequest),
+		pixframe.Closes(app.requestPanelOpen, app.closeRequestPanel),
 		pixframe.Closes(app.pullListOpen, app.closePullList),
 		pixframe.Closes(app.sendOpen, app.closeSend),
 		pixframe.Closes(app.descriptionOpen, app.closeDescription),
@@ -25,10 +27,12 @@ func (app *app) registerEscapes() {
 		pixframe.Closes(app.historyOpen, app.closeHistory),
 		pixframe.Closes(app.marksOpen, app.closeMarks),
 		pixframe.Closes(app.outlineOpen, app.closeOutline),
+		pixframe.Closes(app.requestsOpen, app.closeRequests),
 		pixframe.Closes(app.filtered, app.clearFilter),
 		// Search highlights brought back by F3.
 		pixframe.Closes(func() bool { return app.view.SearchActive() }, func() { app.view.SetSearch("") }),
 		pixframe.Closes(func() bool { return app.view.HasSelection() }, func() { app.view.ClearSelection() }),
+		pixframe.Closes(func() bool { return app.view.HasMarkedLine() }, func() { app.view.ClearMarkedLine() }),
 	} {
 		app.window.AddEscape(handler)
 	}

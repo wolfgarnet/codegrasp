@@ -115,7 +115,7 @@ func (app *app) toggleMarks() {
 		app.closeMarks()
 		return
 	}
-	browser.history, browser.outline = nil, nil
+	browser.history, browser.outline, browser.requests = nil, nil, nil
 	browser.marks = &marksPane{}
 	browser.marks.list = app.kit.List(0,
 		func(entry any) string { return app.markLabel(entry.(*markRow)) },

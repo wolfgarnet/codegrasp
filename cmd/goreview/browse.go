@@ -41,6 +41,8 @@ type browser struct {
 	history *browseHistory
 	marks   *marksPane
 	outline *outlinePane
+	// requests are the change requests on show in place of the tree.
+	requests *requestsPane
 	// filter is the tag whose files alone the tree shows, "" for all;
 	// allTree is the whole tree meanwhile.
 	filter  string

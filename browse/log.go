@@ -75,3 +75,24 @@ func Message(top string, hash string) (string, error) {
 	}
 	return strings.TrimSpace(string(output)), nil
 }
+
+// ShortHash is a revision's short hash; revision "" is HEAD.
+func ShortHash(top string, revision string) (string, error) {
+	if revision == "" {
+		revision = "HEAD"
+	}
+	output, err := git(top, "rev-parse", "--short", revision)
+	if err != nil {
+		return "", err
+	}
+	return strings.TrimSpace(string(output)), nil
+}
+
+// UserName is the name git commits as, "" when none is set.
+func UserName(top string) string {
+	output, err := git(top, "config", "user.name")
+	if err != nil {
+		return ""
+	}
+	return strings.TrimSpace(string(output))
+}

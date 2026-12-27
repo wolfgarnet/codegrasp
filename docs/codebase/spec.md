@@ -336,6 +336,50 @@ Differed from the plan:
   faint wash of the text colour over its background. Folds, notes and
   annotations are not.
 
+## Built (phase 4)
+- `requests/` writes a request as the format below and reads it back,
+  edits by hand included; finds each target again (same, moved: the
+  same lines elsewhere, or changed); lists a folder of them, newest
+  first, reporting files that aren't requests; sets a status in place.
+- The note editor writes a request: the first line is the title, lines
+  starting `Keep:` and `Done when:` are the constraints and acceptance,
+  the rest the intent. Saved as `<day>-<title words>.md`, never over
+  another. The author is git's `user.name`; the revision the short hash
+  browsed.
+- Written from: `R` on a selection; the menu's *Change request on …* on
+  a unit, a selection, or a note or mark; and the ask panel's **Draft
+  change request**, which asks the agent, in the conversation, for a
+  draft in that form, then opens it in the editor with the answer it
+  came from in the context. The context also holds the callers, when
+  the call graph is built, and the notes on the lines.
+- `R` with no selection lists the requests in the left pane, by status,
+  each request with its targets under it, moved or changed marked. A
+  click on a request shows it in a panel along the bottom, as its file
+  reads, with Copy, Send to agent, Done, Drop and Reopen; a click on a
+  target goes to its code.
+- Settings: `requests.directory` (from the repository's top, inside it;
+  "" is `.git/goreview/requests`) and `requests.command`.
+
+Differed from the plan:
+- Sending: goreview's agent profiles are read-only by design (they may
+  run on a stranger's code), so a request is not sent to them. **Send
+  to agent** runs `requests.command`, the reader's own command, with
+  the request on standard input in the repository's top folder, and
+  shows what it says. None is set by default, and the repository's
+  shared settings file can't set it, as with `ai.command`.
+- Callers go in the context as their call sites, not with signatures.
+
+## Revised after use (phase 4)
+- The editor says what a change request holds while it is empty, not
+  "Write a note": it has a second input with its own placeholder,
+  swapped in for a request, since pixframe's editor sets its
+  placeholder once.
+- A click on a line marks it, with a stronger tint than the mouse's and
+  a bar in the accent colour; it stays until another click, another
+  file, or Escape. Shift+click selects the whole lines from the marked
+  line to the one clicked, and the mark stays, so the next Shift+click
+  selects from it again. In review and browse alike.
+
 ## Design notes
 
 ### Home and modes
@@ -413,7 +457,8 @@ and edges; goreview and the Mermaid parser only build them.
 - Mermaid beyond flowcharts: `sequenceDiagram` (needs its own layout),
   and `pie` / `xychart` drawn with pixframe's charts. In or later?
 - Do change requests go in `.git/goreview/` by default, or in the
-  repository where agents see them?
+  repository where agents see them? Built: `.git/goreview/requests/`,
+  with `requests.directory` to put them in the repository.
 - Should answers ever leave `.git/goreview/`, for example committed as
   docs?
 - Keys: `M`, `O`, `o`, `R`, `G`, `m` are proposed. Each phase checks
@@ -428,3 +473,7 @@ and edges; goreview and the Mermaid parser only build them.
   over its places.
 - v5 (2026-12-27): phase 3 built.
 - v6 (2026-12-27): the line under the mouse tinted.
+- v7 (2026-12-27): phase 4 built; sending runs the reader's own
+  command, as goreview's agents only read.
+- v8 (2026-12-27): the request's own placeholder; a click marks a line,
+  Shift+click selects lines from it.

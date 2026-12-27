@@ -14,6 +14,7 @@ import (
 	"github.com/wolfgarnet/pixframe/textedit/editor"
 
 	"github.com/wolfgarnet/goreview/export"
+	"github.com/wolfgarnet/goreview/requests"
 	"github.com/wolfgarnet/goreview/review"
 )
 
@@ -22,7 +23,11 @@ import (
 type noteEditor struct {
 	row   *widget.Container
 	label *widget.Text
-	input *editor.Editor
+	// input is the one on show: noteInput, or requestInput, which says
+	// what a change request holds while it is empty.
+	input        *editor.Editor
+	noteInput    *editor.Editor
+	requestInput *editor.Editor
 
 	// file and change are the note being edited; file is nil when closed.
 	file   *review.File
@@ -32,6 +37,9 @@ type noteEditor struct {
 	rangeNote *review.RangeNote
 	// oldNote, when set, is the note whose change is gone being edited.
 	oldNote *review.OldNote
+	// request, when set, is a change request being written; change is
+	// then -1.
+	request *requests.Request
 	// focusPending focuses the input on the next update rather than the one
 	// that opened it. (The view opens the editor on c's release, which is
 	// what keeps the "c" out of the note; see CodeView.handleNoteKey.)
@@ -44,6 +52,22 @@ type noteEditor struct {
 
 // notePlaceholder is what the note editor says while empty.
 const notePlaceholder = "Write a note — Enter or a click elsewhere saves, Shift+Enter adds a line, Escape cancels, empty removes"
+
+// requestPlaceholder is what the editor says while a change request is
+// empty.
+const requestPlaceholder = "Write a change request — the first line its title, then what should change and why; " +
+	"Keep: … lines what must not change, Done when: … how to tell it's done. Enter saves, Shift+Enter adds a line, Escape cancels"
+
+// use shows input in the editor's row, in place of the other.
+func (editor *noteEditor) use(input *editor.Editor) {
+	if editor.input == input {
+		return
+	}
+	editor.input.Focus(false)
+	editor.row.RemoveChild(editor.input)
+	editor.input = input
+	editor.row.AddChild(input)
+}
 
 // noteLines is how high a note editor grows before it scrolls.
 const noteLines = 6
@@ -66,7 +90,9 @@ func (app *app) newNoteEditor(face *text.Face, placeholder string, submit func(n
 		widget.TextOpts.Position(widget.TextPositionStart, widget.TextPositionStart),
 		widget.TextOpts.Padding(&widget.Insets{Top: int(6 * scale)}),
 	)
-	result.input = app.newTextEditor(face, placeholder, submit)
+	result.noteInput = app.newTextEditor(face, placeholder, submit)
+	result.requestInput = app.newTextEditor(face, requestPlaceholder, submit)
+	result.input = result.noteInput
 	result.row.AddChild(result.label, result.input)
 	return result
 }
@@ -100,14 +126,15 @@ func (app *app) editorOptions(face *text.Face, placeholder string, submit func(t
 }
 
 func (editor *noteEditor) open(file *review.File, change int) {
-	editor.file, editor.change, editor.rangeNote, editor.oldNote = file, change, nil, nil
+	editor.file, editor.change, editor.rangeNote, editor.oldNote, editor.request = file, change, nil, nil, nil
+	editor.use(editor.noteInput)
 	editor.label.Label = "Note on " + export.Location(file.Diff, file.Changes[change])
 	editor.input.SetText(file.Notes[change])
 	editor.focusPending = true
 }
 
 func (editor *noteEditor) close() {
-	editor.file, editor.rangeNote, editor.oldNote = nil, nil, nil
+	editor.file, editor.rangeNote, editor.oldNote, editor.request = nil, nil, nil, nil
 	editor.input.Focus(false)
 }
 
@@ -129,6 +156,8 @@ func (app *app) finishNote(note string, save bool) {
 		return
 	}
 	switch {
+	case save && app.editor.request != nil:
+		app.saveRequest(*app.editor.request, note)
 	case save && app.editor.rangeNote != nil:
 		app.saveRangeNote(*app.editor.rangeNote, note)
 	case save && app.editor.oldNote != nil:

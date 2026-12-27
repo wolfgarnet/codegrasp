@@ -207,6 +207,24 @@ asking again shows it at once, and says when the code has changed since.
 **Ask again** asks anew. **Save answer as note** keeps it as a note on the
 code. In the outline, a dot marks what has a kept answer.
 
+A change request says what you want changed, on which lines, in Markdown
+for a coding agent to carry out. Select lines and press `R`, or right-click
+a function or a mark and pick *Change request on …*: the first line you write
+is its title, then what should change and why; lines starting `Keep:` say
+what must not change, `Done when:` how to tell it is done. In a conversation,
+**Draft change request** has the agent draft one from it, for you to edit.
+Each target keeps its lines and their hash, so the agent can check the code
+is still as you saw it. Requests are kept in `.git/goreview/requests/`, or
+where `requests.directory` says, in the repository, for an agent there.
+
+`R` with nothing selected lists them in place of the tree: open, done and
+dropped, each with its targets, marked *moved* or *changed* when the code
+no longer reads as it did. A click on one shows it under the code, to copy,
+mark done, drop or reopen; a click on a target goes to its code. goreview's
+own agents only read, so **Send to agent** runs an agent of your choosing,
+`requests.command` in your own settings, with the request on its standard
+input, in the repository: its edits are then yours to review.
+
 ## Keys
 
 **Anything, by name.** Tap `Shift` twice to open a box over the code that
@@ -261,11 +279,12 @@ note on the change" without a change in focus.
 | `Alt+←`, `Backspace`, mouse back | go back from a definition or reference — the header shows `alt+←` while there is somewhere to go back to, and the identifier you clicked is marked on return |
 | `Alt+→`, mouse forward | go forward again to where you went back from (a new jump clears it, as in a browser) |
 | drag in the code | select text |
+| click a line, then `Shift`+click another | the line clicked stays marked; `Shift`+click selects the whole lines from it to there |
 | `Ctrl+C` | copy the selection, or with none the change in focus (its new lines) |
 | `Ctrl+Shift+C` | copy the change in focus as Markdown — location, diff and its note, as in the export |
 | `?` or `F1` | every key and what it does, in a window over the review; type to filter |
 | `Ctrl`+`,` | the settings page |
-| `Escape` | close the first open thing: the right-click menu, the note editor (dropping the edit), the search row, an AI answer under way, the AI panel, the pull request list, the description, the references list, search highlights, the selection, then the tool — checks and notes are already saved |
+| `Escape` | close the first open thing: the right-click menu, the note editor (dropping the edit), the search row, an AI answer under way, the AI panel, the pull request list, the description, the references list, search highlights, the selection, the line marked, then the tool — checks and notes are already saved |
 | `j` `k`, arrows, PgUp/PgDn, Home/End, wheel | scroll |
 | `h` `l`, Shift+wheel | scroll sideways |
 

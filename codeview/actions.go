@@ -89,6 +89,7 @@ func (view *CodeView) browseActions(hasFile bool, selected bool) []pixframe.Acti
 	collect(view.OnBlame != nil && hasFile && view.InSource(), "Show or hide who changed each line (blame)", "b", view.OnBlame)
 	collect(selected && view.InSource() && view.OnNoteSelection != nil, "Write a note or #mark on the selection", "c", view.OnNoteSelection)
 	collect(view.OnMarks != nil, "Marks and notes", "M", view.OnMarks)
+	collect(view.OnRequest != nil, "Change requests: one on the selection, or the list", "R", view.OnRequest)
 	collect(view.OnOutline != nil, "Outline of the module: packages, types, functions", "O", func() { view.OnOutline(false) })
 	collect(view.OnOutline != nil && hasFile, "Outline of this file", "o", func() { view.OnOutline(true) })
 	inCommit := hasFile && !view.InSource()

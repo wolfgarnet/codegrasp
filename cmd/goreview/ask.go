@@ -56,6 +56,9 @@ type askPanel struct {
 	// gathered delivers the history read before the first question, for
 	// the follow-ups' context.
 	gathered chan string
+	// drafting says the question under way drafts a change request, which
+	// opens in the editor when answered.
+	drafting bool
 	cancel   context.CancelFunc
 	started  time.Time
 	activity string
@@ -159,6 +162,7 @@ func (app *app) newAskPanel(face *text.Face, agent ask.Agent, agentErr error) {
 		app.newButton(face, "Save answer as note", "Keep the answer as a note on the change it is about.", app.saveAnswerAsNote),
 		app.newButton(face, "Copy answer", "Copy the answer to the clipboard.", app.copyAnswer),
 		app.newButton(face, "Ask again", "Ask the first question anew, about the code as it is now.", app.askAgain),
+		app.newButton(face, "Draft change request", "Have the agent draft a change request from the conversation, to edit and save.", app.draftRequest),
 	)
 	container := widget.NewContainer(
 		widget.ContainerOpts.BackgroundImage(image.NewNineSliceColor(theme.HeaderBackground)),
@@ -443,6 +447,12 @@ func (app *app) finishAnswer() {
 			app.keepAnswer(strings.TrimSpace(answer))
 		}
 	}
+	if drafting := panel.drafting; drafting {
+		panel.drafting = false
+		if answer != "" && panel.failed == "" {
+			app.requestFromDraft(answer)
+		}
+	}
 	panel.running, panel.cancel, panel.events = false, nil, nil
 	app.refreshAskTitle()
 }
@@ -454,6 +464,7 @@ func (app *app) stopAsk() {
 		return
 	}
 	panel.cancel()
+	panel.drafting = false // half a draft is no request
 	app.askWrite(noticePart, "stopped")
 	app.finishAnswer()
 	app.renderAsk()
@@ -471,6 +482,10 @@ func (app *app) stopAgents() {
 	if panel := app.asker; panel != nil && panel.running {
 		panel.cancel()
 		running = append(running, panel.events)
+	}
+	if requester := app.requester; requester != nil && requester.running {
+		requester.cancel()
+		running = append(running, requester.events)
 	}
 	if grouper := app.grouper; grouper != nil && grouper.running && grouper.cancel != nil {
 		grouper.cancel()
@@ -507,7 +522,7 @@ func (app *app) resetAsk() {
 		return
 	}
 	app.stopAsk()
-	panel.target, panel.session, panel.turns = askTarget{}, "", nil
+	panel.target, panel.session, panel.turns, panel.drafting = askTarget{}, "", nil, false
 	app.clearAsk()
 }
 

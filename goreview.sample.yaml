@@ -148,6 +148,16 @@ github:
                       # is checked, unmark it when one is unchecked; in
                       # goreview pr, with the whole pull request on show
 
+requests:             # change requests, written while reading code (R)
+  directory: ""       # where they are kept, from the repository's top, so
+                      # an agent working there finds them; "" keeps them
+                      # in .git/goreview/requests
+  command: []         # an agent that carries a request out, editing files:
+                      # the request goes on its standard input, e.g.
+                      # ["claude", "-p", "--permission-mode", "acceptEdits"].
+                      # None by default: goreview's own agents only read.
+                      # Not in the repository's shared file.
+
 generated: []         # file-name patterns of files a tool makes, marked "gen".
                       # Files are also marked when .gitattributes says
                       # linguist-generated, or their first lines say so

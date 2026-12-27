@@ -44,6 +44,8 @@ func (app *app) openRangeNote(file *review.File, note review.RangeNote) {
 	}
 	app.editor.removePending = false
 	app.editor.file, app.editor.change, app.editor.rangeNote, app.editor.oldNote = file, -1, &note, nil
+	app.editor.request = nil
+	app.editor.use(app.editor.noteInput)
 	app.editor.label.Label = "Note on " + export.RangeLocation(note)
 	app.editor.input.SetText(note.Note)
 	app.editor.focusPending = true
@@ -83,6 +85,8 @@ func (app *app) editOldNote(file *review.File, index int) {
 	}
 	app.editor.removePending = false
 	app.editor.file, app.editor.change, app.editor.rangeNote, app.editor.oldNote = file, -1, nil, &note
+	app.editor.request = nil
+	app.editor.use(app.editor.noteInput)
 	app.editor.label.Label = "Note on " + note.Where + " (no longer in this diff)"
 	app.editor.input.SetText(note.Note)
 	app.editor.focusPending = true
@@ -153,6 +157,9 @@ func (app *app) rangeNoteItems(file *review.File, index int) []codeview.MenuItem
 	items = append(items, codeview.MenuItem{Separator: true},
 		codeview.MenuItem{Label: "Explain the code it is on", Action: func() { app.askReading(read, kindExplain, app.explain.Unit) }},
 		codeview.MenuItem{Label: "Ask about the code it is on…", Action: func() { app.startAskAbout(read) }},
+		codeview.MenuItem{Label: "Change request on the code it is on…", Action: func() {
+			app.openRequestEditor(file, app.newRequest(file, placed.First, placed.Last, read.symbol), "", name)
+		}},
 	)
 	return items
 }

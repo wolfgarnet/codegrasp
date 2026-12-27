@@ -109,7 +109,7 @@ func (app *app) toggleOutline(file bool) {
 	if folders := pane.folders(); len(folders) == 1 {
 		pane.open[folders[0]] = true // one package: nothing to unfold
 	}
-	browser.outline, browser.history, browser.marks = pane, nil, nil
+	browser.outline, browser.history, browser.marks, browser.requests = pane, nil, nil, nil
 	app.listOutline()
 	app.placeBrowsePane()
 }

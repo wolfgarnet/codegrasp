@@ -41,6 +41,7 @@ var keySections = []help.Section{
 		{Key: "ctrl+c", Does: "copy the selection, or with none the change in focus"},
 		{Key: "ctrl+shift+c", Does: "copy the change in focus as Markdown, with its note"},
 		{Key: "drag", Does: "select text"},
+		{Key: "click, shift+click", Does: "a click marks the line; shift+click selects the whole lines from it to there"},
 	}},
 	{Name: "Searching", Keys: []help.Key{
 		{Key: "/ or ctrl+f", Does: "search this file; enter / shift+enter step through the matches"},
@@ -79,6 +80,7 @@ var keySections = []help.Section{
 		{Key: "c", Does: "on a selection in a file browsed: a note; #words in it are marks (#auth, #hot-path)"},
 		{Key: "right-click", Does: "in a file browsed: Mark its function or type, with #tags"},
 		{Key: "M", Does: "the marks and notes in place of the tree, by tag; a click goes to one, or on a tag shows its files; again or esc, the tree"},
+		{Key: "R", Does: "a change request on the selection; with none, the requests in place of the tree, by status, each with its targets"},
 		{Key: "O / o", Does: "the outline of the module, by package / of the Go file on show, in place of the tree; again or esc, the tree"},
 	}},
 	{Name: "Activity", Keys: []help.Key{

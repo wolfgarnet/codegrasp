@@ -198,6 +198,14 @@ func main() {
 	} else {
 		app.answers = answers
 	}
+	app.requestTop, app.requestCommand = *directory, settings.Requests.Command
+	if top, err := browse.Top(*directory); err == nil {
+		app.requestTop = top
+	}
+	app.requestsDirectory = filepath.Join(folder, "requests")
+	if settings.Requests.Directory != "" {
+		app.requestsDirectory = filepath.Join(app.requestTop, settings.Requests.Directory)
+	}
 	app.navigator.rangeNotes = app.allRangeNotes
 	if pull != nil {
 		app.usePull(*directory, folder, *pull, false, &listFace)
@@ -305,6 +313,14 @@ type app struct {
 	// answers are the agents' answers about code read, kept; nil keeps
 	// none.
 	answers *store.Answers
+	// requestsDirectory keeps the change requests; requestTop is the
+	// repository's top folder, where an agent carries them out, with
+	// requestCommand, the reader's own, none by default; requester shows
+	// one.
+	requestsDirectory string
+	requestTop        string
+	requestCommand    []string
+	requester         *requestPanel
 	// docs are the repository's files, for the documents AI questions
 	// name.
 	docs repositoryDocs
@@ -418,6 +434,7 @@ func newApp(reviewed *review.Review, codeFace *text.GoTextFace, listFace *text.F
 	result.view.OnHistory = result.openHistory
 	result.view.OnBlame = result.toggleBlame
 	result.view.OnMarks = result.toggleMarks
+	result.view.OnRequest = result.requestKey
 	result.view.OnOutline = result.toggleOutline
 	result.view.OnMarginHover = result.hoverBlame
 	result.view.OnMarginClick = result.openBlameCommit
@@ -769,6 +786,7 @@ func (app *app) registerPolls() {
 		app.pollGroups,
 		app.pollAsk,
 		app.pollBlame,
+		app.pollRequest,
 	} {
 		app.window.AddPoll(poll)
 	}

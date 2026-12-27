@@ -229,3 +229,27 @@ func TestActivityPeopleReplaced(t *testing.T) {
 		})
 	}
 }
+
+func TestRequestsSettings(t *testing.T) {
+	tests := []struct {
+		name      string
+		directory string
+		valid     bool
+	}{
+		{"kept in .git", "", true},
+		{"a folder of the repository", "docs/requests", true},
+		{"outside", "../elsewhere", false},
+		{"absolute", "/tmp/requests", false},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			settings := Default()
+			settings.Requests.Directory = test.directory
+			if test.valid {
+				assert.NoError(t, settings.validate())
+			} else {
+				assert.Error(t, settings.validate())
+			}
+		})
+	}
+}

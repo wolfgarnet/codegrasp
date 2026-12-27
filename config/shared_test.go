@@ -19,6 +19,8 @@ func TestSharedFileRefusesAgentSettings(t *testing.T) {
 		refuse string // the key refused, "" when it loads
 	}{
 		{name: "command", layer: Shared, file: "ai:\n  command: [sh, -c, 'touch owned']\n", refuse: "ai.command"},
+		{name: "request command", layer: Shared, file: "requests:\n  command: [sh, -c, 'touch owned']\n", refuse: "requests.command"},
+		{name: "request command in the user file", layer: "user", file: "requests:\n  command: [claude]\n"},
 		{name: "environment", layer: Shared, file: "ai:\n  environment: {LD_PRELOAD: ./x.so}\n", refuse: "ai.environment"},
 		{name: "agent", layer: Shared, file: "ai:\n  agent: gemini\n", refuse: "ai.agent"},
 		{name: "marking viewed", layer: Shared, file: "github:\n  markViewed: true\n", refuse: "github.markViewed"},
