@@ -141,6 +141,8 @@ type CodeView struct {
 	// mouseRow is the row under the mouse, tinted to follow it; -1 for
 	// none.
 	mouseRow int
+	// mouseToken is the token under the mouse, tinted a shade more.
+	mouseToken mouseToken
 	// marked is the line last clicked, which stays tinted: Shift+click
 	// selects the lines from it to the one clicked.
 	marked markedLine
@@ -1268,8 +1270,13 @@ func (view *CodeView) handleMouse() {
 	right, onCode := geometry.codeAt(cursor.X)
 	onCode = onCode && cursor.In(geometry.body)
 	view.mouseRow = -1
+	view.mouseToken = mouseToken{}
 	if cursor.In(geometry.body) && !view.Suspended {
 		view.mouseRow = view.rowAt(cursor.Y)
+		if onCode {
+			column := view.scrollColumn + int(math.Floor((float64(cursor.X)-geometry.paneCodeX(right))/view.characterWidth))
+			view.mouseToken = view.tokenAt(view.mouseRow, column, right)
+		}
 	}
 
 	// With Ctrl held, the identifier under the mouse is marked when a click
@@ -1656,6 +1663,9 @@ func (view *CodeView) drawCode(screen *ebiten.Image, geometry layout, right bool
 			mark(view.jump.start, view.jump.end, theme.Jump)
 		}
 	}
+	if view.mouseToken.shows(lineIndex, right) {
+		mark(view.mouseToken.start, view.mouseToken.end, tokenTint(theme.Text))
+	}
 	if view.hover.shows(lineIndex, right) {
 		x := mark(view.hover.start, view.hover.end, theme.Hover)
 		first := ColumnAtOffset(line.Text, view.hover.start, view.tabWidth)
@@ -1996,8 +2006,6 @@ func fillFloat(destination *ebiten.Image, x float64, y float64, width float64, h
 	vector.FillRect(destination, float32(x), float32(y), float32(width), float32(height), colour, false)
 }
 
-// faint is a colour at half its opacity, to tint a whole line where a
-// word would take it whole.
 // markedTint is the line last clicked: stronger than the mouse's.
 func markedTint(colour color.Color) color.Color {
 	value := color.NRGBAModel.Convert(colour).(color.NRGBA)
@@ -2013,6 +2021,16 @@ func mouseTint(colour color.Color) color.Color {
 	return value
 }
 
+// tokenTint is the token under the mouse: the mouse's line tint again,
+// so it reads as a shade darker of the same.
+func tokenTint(colour color.Color) color.Color {
+	value := color.NRGBAModel.Convert(colour).(color.NRGBA)
+	value.A = 0x1c
+	return value
+}
+
+// faint is a colour at half its opacity, to tint a whole line where a
+// word would take it whole.
 func faint(colour color.Color) color.Color {
 	value := color.NRGBAModel.Convert(colour).(color.NRGBA)
 	value.A /= 2

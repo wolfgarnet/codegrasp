@@ -8,6 +8,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/wolfgarnet/pixframe/menu"
+
 	"github.com/wolfgarnet/goreview/codeview"
 	"github.com/wolfgarnet/goreview/navigate"
 )
@@ -136,4 +138,77 @@ func TestGraphsWaitForTheIndex(t *testing.T) {
 	application.openGraph(codeview.GraphImports)
 	assert.False(t, application.graphOpen())
 	assert.Contains(t, application.notices.Notice(), "Still indexing")
+}
+
+// menuNames are a menu's items by name, separators as "-", off ones in
+// brackets.
+func menuNames(items []menu.Item) []string {
+	var names []string
+	for _, item := range items {
+		switch {
+		case item.Name == "":
+			names = append(names, "-")
+		case item.Off:
+			names = append(names, "("+item.Name+")")
+		default:
+			names = append(names, item.Name)
+		}
+	}
+	return names
+}
+
+// runItem runs the item with a name.
+func runItem(t *testing.T, items []menu.Item, name string) {
+	t.Helper()
+	for _, item := range items {
+		if item.Name == name {
+			item.Run()
+			return
+		}
+	}
+	t.Fatalf("no item %s in %v", name, menuNames(items))
+}
+
+func TestGraphMenu(t *testing.T) {
+	application := graphApp(t)
+	application.newNavigatorPanel(application.face)
+	require.True(t, application.browseFile("use.go", 0, false))
+	application.view.ShowSourceLine(application.view.File(), 6, 0, 0)
+	application.openGraph(codeview.GraphCalls)
+	waitForCalls(t, application)
+	require.True(t, application.graphOpen())
+	page := application.graphs
+
+	assert.Equal(t, []string{
+		"Fit the graph in", "Zoom in", "Zoom out", "-",
+		"A step further", "A step less", "(Back)", "-",
+		"(Calls)", "Imports", "Types",
+	}, menuNames(application.graphMenuItems("")), "on no node: the graph's")
+	runItem(t, application.graphMenuItems(""), "A step less")
+	assert.Equal(t, 1, page.depth)
+
+	use := nodeOf(t, application, "Use")
+	assert.Equal(t, []string{
+		"Go to the code", "(Centre the graph on Use)", "-", "Find callers", "Find callees", "-",
+		"Explain Use", "Why is Use here?", "How is Use used?", "Improve Use", "Ask about Use…", "Change request on Use…",
+		"-", "Copy use.go:5",
+	}, menuNames(application.graphMenuItems(use)), "on a function: its own")
+
+	runItem(t, application.graphMenuItems(nodeOf(t, application, "Twice")), "Find callees")
+	assert.False(t, application.graphOpen())
+	require.True(t, application.navigator.panelOpen)
+	assert.Contains(t, application.navigator.panelTitle.Label, "Twice calls 1 function")
+
+	application.openGraph(codeview.GraphCalls)
+	require.True(t, application.graphOpen())
+	runItem(t, application.graphMenuItems(nodeOf(t, application, "Total")), "Change request on Total…")
+	assert.False(t, application.graphOpen(), "the request is written beside the code")
+	assert.Equal(t, "shape/shape.go", application.view.File().Diff.Path())
+	assert.True(t, application.editor.isOpen())
+
+	application.openGraph(codeview.GraphImports)
+	assert.Equal(t, []string{"Go to the code", "Types of shape", "-", "Copy shape/shape.go:1"},
+		menuNames(application.graphMenuItems("example.com/shapes/shape")), "a package has no questions")
+	application.enterGraphNode("example.com/shapes/shape")
+	assert.Contains(t, menuNames(application.graphMenuItems(nodeOf(t, application, "Shape"))), "Find implementations")
 }

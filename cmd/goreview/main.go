@@ -56,6 +56,7 @@ import (
 	"github.com/wolfgarnet/pixframe/help"
 	"github.com/wolfgarnet/pixframe/look"
 	"github.com/wolfgarnet/pixframe/markdown"
+	"github.com/wolfgarnet/pixframe/menu"
 	"github.com/wolfgarnet/pixframe/notice"
 	"github.com/wolfgarnet/pixframe/widgets"
 
@@ -328,6 +329,8 @@ type app struct {
 	docs repositoryDocs
 	// popup is where dropdowns open their choices.
 	popup *dropdown.Popup
+	// graphMenu is the graph's right-click menu.
+	graphMenu *menu.Popup
 	// valuePrompt asks for a value over the setting modal.
 	valuePrompt *form.Modal
 	// ghProgram is the gh command run, "" for gh on PATH: tests give a
@@ -491,6 +494,7 @@ func newApp(reviewed *review.Review, codeFace *text.GoTextFace, listFace *text.F
 	result.ui = &ebitenui.UI{Container: root, DisableDefaultFocus: true}
 	result.window.UI = result.ui
 	result.popup = dropdown.New(result.kit)
+	result.graphMenu = menu.NewPopup(result.kit)
 	result.valuePrompt = form.New(result.kit)
 	result.registerOverlays()
 	result.registerEscapes()

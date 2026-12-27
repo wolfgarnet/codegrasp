@@ -412,6 +412,12 @@ Differed from the plan:
     fit, `G` `I` `T` switch or close, Enter the picked node's code
     (Ctrl+click goes there at once, as it goes to a definition),
     Escape closes. The widget's own: drag, wheel, Ctrl+wheel, arrows.
+- A right-click menu (pixframe's pop-up). On a node: go to the code,
+  centre on it or a package's types, find callers and callees or
+  implementations (in the references panel), the reading questions,
+  ask about it, a change request on it, copy its place. The AI items
+  and the request go to the code first, so they show beside it. On
+  empty space: fit, zoom, depth, back, the other graphs.
 - Help, the browse heading and the README say the keys.
 - Tests: the graphs of a sample module, cut at depth and at a count;
   the function around a line; imports; embedding and implements; the
@@ -429,6 +435,12 @@ Differed from the plan:
   package in the import graph shows its types.
 - Cut nodes are counted on the node they hang from ("+12" in its
   corner), not on an edge.
+
+## Revised after use (phase 5)
+- The token under the mouse is tinted a shade more than its line: a
+  name or number, a run of operator characters (":=", "//"), or any
+  other character alone. In review and browse alike; Ctrl's link mark
+  draws over it.
 
 ## Design notes
 
@@ -530,3 +542,5 @@ and edges; goreview and the Mermaid parser only build them.
 - v9 (2026-12-27): phase 4 committed; the graph widget's spec written in
   pixframe, for phase 5.
 - v10 (2026-12-27): phase 5 built: call, import and type graphs.
+- v11 (2026-12-27): Ctrl+click on a node goes to its code; a
+  right-click menu on the graph; the token under the mouse tinted.

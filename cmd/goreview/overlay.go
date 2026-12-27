@@ -52,6 +52,7 @@ func (app *app) registerOverlays() {
 		Draw:   app.drawGraph,
 		Cursor: app.graphCursor,
 	})
+	app.graphMenu.Register(window)
 	// A name or an address, over the setting modal or the activity.
 	app.valuePrompt.Register(window)
 	app.popup.Register(window) // the activity's measure opens over it

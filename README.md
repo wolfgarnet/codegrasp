@@ -199,7 +199,9 @@ marked or last gone to: what calls it and what it calls, two steps each
 way; `+` and `-` change the depth. Calls through an interface or a
 function value are dashed. A click picks a function and says where it is,
 Enter or Ctrl+click goes to its code, a double click centres the graph on it and
-Backspace goes back. `I` shows which of the module's packages import
+Backspace goes back. A right-click on a function offers its callers and
+callees in the list, the AI's questions about it and a change request; on
+the graph itself, its depth, zoom and the other graphs. `I` shows which of the module's packages import
 which; a double click on one shows its types. `T` shows the types of the
 package on show: what embeds what, and, dashed, what implements which
 interface. Drag to pan, Ctrl+wheel to zoom, `f` to fit, Escape to close.

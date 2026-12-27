@@ -15,6 +15,7 @@ import (
 	"github.com/wolfgarnet/pixframe"
 	"github.com/wolfgarnet/pixframe/graph"
 	"github.com/wolfgarnet/pixframe/keys"
+	"github.com/wolfgarnet/pixframe/menu"
 	"github.com/wolfgarnet/pixframe/widgets"
 
 	"github.com/wolfgarnet/goreview/codeview"
@@ -158,7 +159,7 @@ func (app *app) newGraphPage() *graphPage {
 		page.heading,
 		page.view,
 		page.status,
-		line("a click picks · Enter or Ctrl+click goes to the code · a double click centres a call graph on it, or shows a package's types · + − depth · Backspace back · f fit · G calls · I imports · T types · Escape closes"),
+		line("a click picks · Enter or Ctrl+click goes to the code · a right-click shows what can be done · a double click centres a call graph on it, or shows a package's types · + − depth · Backspace back · f fit · G calls · I imports · T types · Escape closes"),
 	)
 	page.ui = app.kit.WindowModal(page.page)
 	return page
@@ -333,16 +334,19 @@ func (app *app) updateGraph() {
 	case inpututil.IsKeyJustPressed(ebiten.KeyEnter) && view.Picked() != "":
 		app.goToGraphNode(view.Picked())
 		return
-	case inpututil.IsKeyJustPressed(ebiten.KeyBackspace) && page.kind == codeview.GraphCalls && len(page.back) > 0:
-		page.centre = page.back[len(page.back)-1]
-		page.back = page.back[:len(page.back)-1]
-		app.callGraph(page)
+	case inpututil.IsKeyJustPressed(ebiten.KeyBackspace) && page.kind == codeview.GraphCalls:
+		app.graphBack()
 	case keys.Typed('+') && page.kind == codeview.GraphCalls && page.depth < graphDeepest:
 		page.depth++
 		app.callGraph(page)
 	case keys.Typed('-') && page.kind == codeview.GraphCalls && page.depth > 1:
 		page.depth--
 		app.callGraph(page)
+	case inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonRight):
+		cursor := stdimage.Pt(ebiten.CursorPosition())
+		if cursor.In(view.GetWidget().Rect) {
+			app.openGraphMenu(view.NodeAt(cursor), cursor)
+		}
 	case keys.Typed('f'):
 		view.Fit()
 	case keys.Typed('G'), keys.Typed('I'), keys.Typed('T'):
@@ -372,4 +376,129 @@ func (app *app) graphCursor(point stdimage.Point) pixframe.Cursor {
 		return pixframe.CursorDefault
 	}
 	return app.graphs.view.CursorAt(point)
+}
+
+// openGraphMenu opens the right-click menu at a point: a node's actions,
+// or with none under the mouse, the graph's.
+func (app *app) openGraphMenu(node string, point stdimage.Point) {
+	if node != "" {
+		app.graphs.view.Pick(node)
+	}
+	app.graphMenu.Open(app.graphMenuItems(node), point, app.graphs.view.GetWidget().Rect, false)
+}
+
+// graphMenuItems are what can be done with a node, or with the graph
+// for "".
+func (app *app) graphMenuItems(node string) []menu.Item {
+	page := app.graphs
+	view := page.view
+	calls := page.kind == codeview.GraphCalls
+	if node == "" {
+		items := []menu.Item{
+			{Name: "Fit the graph in", Key: "f", Run: view.Fit},
+			{Name: "Zoom in", Key: "Ctrl+wheel", Run: func() { view.ZoomAt(middleOf(view.GetWidget().Rect), 1.25) }},
+			{Name: "Zoom out", Key: "Ctrl+wheel", Run: func() { view.ZoomAt(middleOf(view.GetWidget().Rect), 0.8) }},
+		}
+		if calls {
+			items = append(items, menu.Separator,
+				menu.Item{Name: "A step further", Key: "+", Off: page.depth >= graphDeepest, Run: func() { page.depth++; app.callGraph(page) }},
+				menu.Item{Name: "A step less", Key: "-", Off: page.depth <= 1, Run: func() { page.depth--; app.callGraph(page) }},
+				menu.Item{Name: "Back", Key: "Backspace", Off: len(page.back) == 0, Run: func() { app.graphBack() }},
+			)
+		}
+		return append(items, menu.Separator,
+			menu.Item{Name: "Calls", Key: "G", Off: calls, Run: func() { app.switchGraph(codeview.GraphCalls) }},
+			menu.Item{Name: "Imports", Key: "I", Off: page.kind == codeview.GraphImports, Run: func() { app.switchGraph(codeview.GraphImports) }},
+			menu.Item{Name: "Types", Key: "T", Off: page.kind == codeview.GraphTypes, Run: func() { app.switchGraph(codeview.GraphTypes) }},
+		)
+	}
+	place, ok := page.places[node]
+	if !ok {
+		return nil
+	}
+	label := node
+	for _, shown := range view.Graph().Nodes {
+		if shown.ID == node {
+			label = shown.Label
+		}
+	}
+	items := []menu.Item{{Name: "Go to the code", Key: "Enter", Run: func() { app.goToGraphNode(node) }}}
+	request := codeview.Request{Path: place.Path, Line: place.Line, Column: place.Column}
+	usage := func(name string, kind string) menu.Item {
+		return menu.Item{Name: name, Run: func() {
+			page.open = false
+			app.showUsage(kind, request)
+		}}
+	}
+	switch page.kind {
+	case codeview.GraphCalls:
+		items = append(items,
+			menu.Item{Name: "Centre the graph on " + label, Key: "double click", Off: node == page.centre.Key, Run: func() { app.enterGraphNode(node) }},
+			menu.Separator, usage("Find callers", usageCallers), usage("Find callees", usageCallees),
+		)
+	case codeview.GraphImports:
+		items = append(items, menu.Item{Name: "Types of " + label, Key: "double click", Run: func() { app.enterGraphNode(node) }})
+	case codeview.GraphTypes:
+		items = append(items, menu.Separator, usage("Find implementations", usageImplementations))
+	}
+	if page.kind != codeview.GraphImports {
+		items = append(items, menu.Separator)
+		for _, question := range app.readingKinds(label) {
+			items = append(items, menu.Item{Name: question.label, Run: func() {
+				app.onGraphNode(node, func(read askTarget) { app.askReading(read, question.kind, question.question) })
+			}})
+		}
+		items = append(items,
+			menu.Item{Name: "Ask about " + label + "…", Run: func() {
+				app.onGraphNode(node, func(read askTarget) { app.startAskAbout(read) })
+			}},
+			menu.Item{Name: "Change request on " + label + "…", Run: func() {
+				app.onGraphNode(node, func(read askTarget) {
+					app.openRequestEditor(read.file, app.newRequest(read.file, read.lines.first, read.lines.last, read.symbol), "", label)
+				})
+			}},
+		)
+	}
+	where := fmt.Sprintf("%s:%d", place.Path, place.Line)
+	return append(items, menu.Separator, menu.Item{Name: "Copy " + where, Run: func() { app.copyToClipboard(where, "place") }})
+}
+
+// onGraphNode goes to a node's code and does something with the unit
+// there, as the code's own menu would: the answer shows beside the code.
+func (app *app) onGraphNode(node string, do func(read askTarget)) {
+	app.goToGraphNode(node)
+	file := app.view.File()
+	if file == nil {
+		return
+	}
+	line := codeview.LineOfNew(file.Diff.Lines, app.view.FocusLine())
+	unit, ok := app.unitTarget(codeview.Target{File: file, Line: line, Change: -1})
+	if !ok {
+		app.notices.Notify("No code unit found there")
+		return
+	}
+	do(app.readingTarget(file, unit))
+}
+
+// graphBack centres the call graph on the function centred before.
+func (app *app) graphBack() {
+	page := app.graphs
+	if len(page.back) == 0 {
+		return
+	}
+	page.centre = page.back[len(page.back)-1]
+	page.back = page.back[:len(page.back)-1]
+	app.callGraph(page)
+}
+
+// switchGraph shows another kind of graph in place of the one on show.
+func (app *app) switchGraph(kind codeview.Graph) {
+	if app.graphs.kind != kind {
+		app.openGraph(kind)
+	}
+}
+
+// middleOf is a rectangle's middle.
+func middleOf(rectangle stdimage.Rectangle) stdimage.Point {
+	return rectangle.Min.Add(rectangle.Size().Div(2))
 }
