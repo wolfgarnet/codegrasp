@@ -37,6 +37,12 @@ type RangeNote struct {
 	// Pull is the pull request under review when it was written, or 0. A
 	// note on a file the pull request doesn't touch is sent only with it.
 	Pull int `json:"pull,omitempty"`
+	// Symbol is the Go declaration the lines were in when written, as
+	// "Name" or "Type.Method", to find them by when their text changed.
+	Symbol string `json:"symbol,omitempty"`
+	// Revision is the commit browsed when it was written, "" for the
+	// working tree or a review.
+	Revision string `json:"revision,omitempty"`
 }
 
 // RangeNotes keeps range notes.
@@ -53,7 +59,14 @@ type PlacedNote struct {
 	RangeNote
 	First int
 	Last  int
+	// BySymbol says the lines' text was not found, and the note sits on
+	// its symbol's declaration instead.
+	BySymbol bool
 }
+
+// SymbolFinder gives the lines, 1-based and inclusive, of a declaration
+// in a file by its name; ok is false when the file has none by that name.
+type SymbolFinder func(name string) (first int, last int, ok bool)
 
 // Lost says the note's lines aren't found in the file.
 func (placed PlacedNote) Lost() bool { return placed.First < 0 }
@@ -117,6 +130,13 @@ func OnlyRemoved(file *diff.File, first int, last int) bool {
 // PlaceRangeNotes finds the lines of the notes on this file, those whose
 // path is the file's on their side.
 func (file *File) PlaceRangeNotes(notes []RangeNote) {
+	file.PlaceRangeNotesBy(notes, nil)
+}
+
+// PlaceRangeNotesBy places the notes as PlaceRangeNotes does, and puts a
+// note whose lines are not found on its symbol's declaration, when find,
+// which may be nil, finds it in the file's new side.
+func (file *File) PlaceRangeNotesBy(notes []RangeNote, find SymbolFinder) {
 	file.Placed = nil
 	for _, note := range notes {
 		if note.Side == SideNew && (note.Path != file.Diff.NewPath || file.Diff.Status == diff.DeletedFile) ||
@@ -124,14 +144,29 @@ func (file *File) PlaceRangeNotes(notes []RangeNote) {
 			continue
 		}
 		first, last := file.Locate(note)
-		file.Placed = append(file.Placed, PlacedNote{RangeNote: note, First: first, Last: last})
+		placed := PlacedNote{RangeNote: note, First: first, Last: last}
+		if first < 0 && find != nil && note.Symbol != "" && note.Side == SideNew {
+			placed.First, placed.Last, placed.BySymbol = file.symbolLines(note.Symbol, find)
+		}
+		file.Placed = append(file.Placed, placed)
 	}
+}
+
+// symbolLines are the diff line indexes of a declaration on the new
+// side, -1 and -1 when find doesn't find it.
+func (file *File) symbolLines(name string, find SymbolFinder) (int, int, bool) {
+	first, last, ok := find(name)
+	_, newSide := file.Diff.Sides()
+	if !ok || first < 1 || last < first || last > len(newSide.Lines) {
+		return -1, -1, false
+	}
+	return newSide.Lines[first-1], newSide.Lines[last-1], true
 }
 
 // Locate finds a note's lines on its side: where they were if they read
 // the same, else the nearest place they appear in a row, up to maxMove
-// lines away. It gives diff line indexes, or -1 and -1. The note's path
-// isn't checked.
+// lines away, else the first place in the file they appear at all. It
+// gives diff line indexes, or -1 and -1. The note's path isn't checked.
 func (file *File) Locate(note RangeNote) (int, int) {
 	lines := file.Diff
 	oldSide, newSide := lines.Sides()
@@ -159,8 +194,22 @@ func (file *File) Locate(note RangeNote) (int, int) {
 			}
 		}
 	}
+	// Moved far, as when code is reordered: anywhere in the file, but
+	// only lines with enough to them not to match by chance.
+	if len(strings.Join(strings.Fields(note.Text), "")) >= minAnywhere {
+		for start := range side.Lines {
+			if reads(start) {
+				return side.Lines[start], side.Lines[start+len(want)-1]
+			}
+		}
+	}
 	return -1, -1
 }
+
+// minAnywhere is the fewest characters, spaces aside, that lines need to
+// be looked for anywhere in a file: shorter ones, such as "}", are
+// everywhere.
+const minAnywhere = 12
 
 // UseRangeNotes places the notes kept in notes on every file, and records
 // later changes there.
@@ -193,15 +242,26 @@ func (review *Review) SetRangeNote(note RangeNote) error {
 	if review.rangeNotes == nil {
 		return nil
 	}
-	var err error
-	if strings.TrimSpace(note.Note) == "" {
-		err = review.rangeNotes.DeleteRangeNote(note.ID)
-	} else {
-		if note.Written.IsZero() {
-			note.Written = time.Now()
-		}
-		err = review.rangeNotes.SetRangeNote(note)
-	}
+	err := SaveRangeNote(review.rangeNotes, note)
 	review.placeAll()
 	return err
 }
+
+// SaveRangeNote keeps a note in notes, "" as its note deleting it.
+func SaveRangeNote(notes RangeNotes, note RangeNote) error {
+	if strings.TrimSpace(note.Note) == "" {
+		return notes.DeleteRangeNote(note.ID)
+	}
+	if note.Written.IsZero() {
+		note.Written = time.Now()
+	}
+	return notes.SetRangeNote(note)
+}
+
+// RangeNoteStore is where the review keeps its range notes, nil for
+// none.
+func (review *Review) RangeNoteStore() RangeNotes { return review.rangeNotes }
+
+// PlaceRangeNotesAgain places the notes on every file again, as after
+// they were changed elsewhere.
+func (review *Review) PlaceRangeNotesAgain() { review.placeAll() }

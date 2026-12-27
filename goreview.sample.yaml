@@ -39,6 +39,8 @@ display:
                       # turns every one off
   filesByPackage: false # lists the files under a heading per folder
                       # (P switches)
+  start: review       # what goreview opens on with no arguments: review, the
+                      # uncommitted changes, or browse, the repository
 
 themes: {}            # your own themes, each a base, built-in or yours, and
                       # the colours it changes. A colour is "#rrggbb" or

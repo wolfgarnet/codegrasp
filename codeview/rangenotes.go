@@ -100,8 +100,11 @@ func AddRangeNotes(rows []Row, placed []review.PlacedNote, columns int, tabWidth
 	rowsOf := func(index int, line int) []Row {
 		note := placed[index]
 		text := note.Note
-		if note.Lost() {
+		switch {
+		case note.Lost():
 			text = fmt.Sprintf("(on lines %d–%d, no longer found) %s", note.RangeNote.First, note.RangeNote.Last, note.Note)
+		case note.BySymbol:
+			text = fmt.Sprintf("(its lines changed; on %s) %s", note.Symbol, note.Note)
 		}
 		var result []Row
 		posted := states[note.ID] == RangeNotePosted

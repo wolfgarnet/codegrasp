@@ -77,6 +77,9 @@ type Config struct {
 		// FilesByPackage lists the files under their packages: a heading
 		// per folder.
 		FilesByPackage bool `yaml:"filesByPackage"`
+		// Start is what goreview opens on with no arguments: review, the
+		// uncommitted changes, or browse, the repository.
+		Start string `yaml:"start"`
 	} `yaml:"display"`
 
 	// Themes are the reviewer's own themes by name.
@@ -326,6 +329,7 @@ func Default() Config {
 	config.Display.Theme = "dark"
 	config.Display.ColourMaxKB = scope.DefaultSettings.ColourMaxBytes >> 10
 	config.Display.Effects = true
+	config.Display.Start = "review"
 	config.Themes = map[string]Theme{}
 	config.AI.Explain.Change = "Explain what this change does and why it might have been made. Point out anything that looks wrong."
 	config.AI.Explain.Unit = "Explain what this code does: its purpose, how it works, and what uses it. Point out anything surprising."
@@ -592,6 +596,9 @@ func (config Config) validate() error {
 	}
 	if !slices.Contains([]string{"unified", "split"}, config.Display.Layout) {
 		return fmt.Errorf("display.layout is %q; use unified or split", config.Display.Layout)
+	}
+	if !slices.Contains([]string{"review", "browse"}, config.Display.Start) {
+		return fmt.Errorf("display.start is %q; use review or browse", config.Display.Start)
 	}
 	if err := config.validateThemes(); err != nil {
 		return err

@@ -273,7 +273,7 @@ func (navigator *navigator) source(path string) (*review.File, error) {
 	}
 	file := review.Source(path, string(content))
 	if navigator.rangeNotes != nil {
-		file.PlaceRangeNotes(navigator.rangeNotes())
+		file.PlaceRangeNotesBy(navigator.rangeNotes(), symbolFinder(file))
 	}
 	navigator.sources[path] = file
 	return file, nil

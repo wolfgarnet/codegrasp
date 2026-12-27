@@ -42,6 +42,12 @@ func TestAddRangeNotes(t *testing.T) {
 			want:    []string{"note:(on lines 40–52, no longer found) why", "0", "1"},
 		},
 		{
+			name:    "on its declaration: says so",
+			pattern: ".+",
+			notes:   []review.PlacedNote{{RangeNote: review.RangeNote{First: 40, Last: 52, Note: "#auth", Symbol: "Check"}, First: 0, Last: 1, BySymbol: true}},
+			want:    []string{"0", "1", "note:(its lines changed; on Check) #auth"},
+		},
+		{
 			name:    "split: under the pane of its side",
 			pattern: "-+.",
 			notes:   []review.PlacedNote{placed(review.SideOld, 0, 0, "old"), placed(review.SideNew, 1, 1, "new")},

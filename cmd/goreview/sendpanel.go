@@ -16,6 +16,7 @@ import (
 	"github.com/wolfgarnet/pixframe/widgets"
 
 	"github.com/wolfgarnet/goreview/github"
+	"github.com/wolfgarnet/goreview/review"
 	"github.com/wolfgarnet/goreview/themes"
 )
 
@@ -126,7 +127,7 @@ func (app *app) openSend() {
 		base:   pull.opened.Base,
 		number: pull.opened.Pull.Number,
 		read:   func(commit string, path string) (string, error) { return showFile(directory, commit, path) },
-	}, app.view.Review().AllRangeNotes(), posted)
+	}, review.WithoutMarks(app.view.Review().AllRangeNotes()), posted)
 	panel.head = pull.opened.Head
 	// Each send starts as a comment: a verdict from the last one isn't
 	// carried over to be sent by a plain Enter.

@@ -195,6 +195,8 @@ type CodeView struct {
 	OnHistory func(path bool)
 	// OnBlame is b while browsing: the margin of who changed each line.
 	OnBlame func()
+	// OnMarks is M while browsing: the marks and notes in the left pane.
+	OnMarks func()
 	// OnMarginHover tells of the margin's run under the mouse, "" when it
 	// leaves them; OnMarginClick of a click on one, at a line number.
 	OnMarginHover func(key string)
@@ -819,6 +821,8 @@ func (view *CodeView) Update(updateObject *widget.UpdateObject) {
 	if !view.Browsing {
 		view.handleNoteKey()
 		view.handleAskKey()
+	} else if view.InSource() {
+		view.handleNoteKey() // notes and marks on the files browsed
 	}
 	if !view.Suspended {
 		view.handleKeys()

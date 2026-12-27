@@ -27,7 +27,6 @@ func Markdown(reviewed *review.Review, title string) string {
 		if file.NoteCount() == 0 {
 			continue
 		}
-		fmt.Fprintf(&builder, "\n## %s\n", file.Diff.Path())
 		// Change notes and notes on selected lines, in line order.
 		type entry struct {
 			line int
@@ -40,11 +39,18 @@ func Markdown(reviewed *review.Review, title string) string {
 			}
 		}
 		for _, placed := range file.Placed {
+			if placed.MarkOnly() {
+				continue // a mark is the reader's, not the review's
+			}
 			entries = append(entries, entry{placed.First, Range(placed.RangeNote)})
 		}
 		for _, old := range file.Old {
 			entries = append(entries, entry{-1, Old(old)})
 		}
+		if len(entries) == 0 {
+			continue // marks only
+		}
+		fmt.Fprintf(&builder, "\n## %s\n", file.Diff.Path())
 		sort.SliceStable(entries, func(first int, second int) bool { return entries[first].line < entries[second].line })
 		for _, item := range entries {
 			count++
@@ -64,7 +70,8 @@ func Markdown(reviewed *review.Review, title string) string {
 	return builder.String()
 }
 
-// Elsewhere are the notes on selected lines of files not in the review.
+// Elsewhere are the notes on selected lines of files not in the review,
+// marks left out.
 func Elsewhere(reviewed *review.Review) []review.RangeNote {
 	inReview := map[string]bool{}
 	for _, file := range reviewed.Files {
@@ -72,7 +79,7 @@ func Elsewhere(reviewed *review.Review) []review.RangeNote {
 		inReview[review.SideOld+":"+file.Diff.OldPath] = true
 	}
 	var elsewhere []review.RangeNote
-	for _, note := range reviewed.AllRangeNotes() {
+	for _, note := range review.WithoutMarks(reviewed.AllRangeNotes()) {
 		if !inReview[note.Side+":"+note.Path] {
 			elsewhere = append(elsewhere, note)
 		}

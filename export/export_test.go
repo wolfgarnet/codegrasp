@@ -146,3 +146,13 @@ func TestMarkdownWithOldNotes(t *testing.T) {
 		"\n### a.go:2\n\n```diff\n+two\n```\n\n> Current\n"
 	assert.Equal(t, want, Markdown(reviewed, "HEAD"))
 }
+
+func TestMarkdownLeavesMarksOut(t *testing.T) {
+	reviewed := review.New([]*diff.File{fileOf("a.go", " one", "+two")})
+	reviewed.UseRangeNotes(&memoryRanges{
+		{Path: "a.go", Side: review.SideNew, First: 1, Last: 1, Text: "one", Note: "#auth"},
+		{Path: "z.go", Side: review.SideNew, First: 7, Last: 7, Text: "func z() {}", Note: "#db #cache"},
+	})
+	assert.Equal(t, "# Review notes: HEAD\n\nNo notes.\n", Markdown(reviewed, "HEAD"), "marks are the reader's")
+	assert.Empty(t, Elsewhere(reviewed))
+}

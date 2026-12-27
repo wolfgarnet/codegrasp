@@ -102,8 +102,18 @@ func (app *app) contextMenu(target codeview.Target) []codeview.MenuItem {
 			ai = append(ai, codeview.MenuItem{Label: quick.Label, Action: func() { app.askNowAbout(asked, quick.Question) }})
 		}
 	}
+	// Marks are for reading the repository: offered on the files browsed.
+	if hasUnit && found.onNew && target.File != nil && app.browsing() && app.view.InSource() {
+		file, marked := target.File, found
+		notes = append(notes, codeview.MenuItem{Label: "Mark " + found.name + "…", Action: func() {
+			app.markUnit(file, marked.first, marked.last, marked.name)
+		}})
+	}
 	if app.browsing() {
-		notes, ai = nil, nil // browsing reads: no notes, and the AI asks about a review
+		ai = nil // the AI asks about a review
+		if !app.view.InSource() {
+			notes = nil // a commit's change is read, not noted
+		}
 	}
 	if target.Selection != "" && target.File != nil {
 		// How the selection works, in its function alone: also while
@@ -301,6 +311,11 @@ func (app *app) changeActions(file *review.File, change int) []codeview.MenuItem
 type unitAsk struct {
 	askTarget
 	name string
+	// first and last are the unit's diff line indexes; onNew says they
+	// are the new side's.
+	first int
+	last  int
+	onNew bool
 }
 
 // unitTarget is the code unit around the line right-clicked: from the old
@@ -339,7 +354,10 @@ func (app *app) unitTarget(target codeview.Target) (unitAsk, bool) {
 			file:    file,
 			change:  -1,
 		},
-		name: unit.Name,
+		name:  unit.Name,
+		first: first,
+		last:  last,
+		onNew: file.Diff.Lines[target.Line].Kind != diff.Removed,
 	}, true
 }
 

@@ -22,9 +22,10 @@ func (app *app) noteSelection() {
 		app.notices.Notify("Nothing to note: the selection has no lines on that side")
 		return
 	}
-	if app.pull != nil {
+	if app.pull != nil && !app.browsing() {
 		note.Pull = app.pull.opened.Pull.Number
 	}
+	app.anchorNote(file, &note)
 	app.openRangeNote(file, note)
 }
 
@@ -52,10 +53,19 @@ func (app *app) openRangeNote(file *review.File, note review.RangeNote) {
 // it on every file it is on.
 func (app *app) saveRangeNote(note review.RangeNote, text string) {
 	note.Note = strings.TrimSpace(text)
-	if err := app.view.Review().SetRangeNote(note); err != nil {
-		app.notices.SetProblem("Not saved: " + err.Error())
+	if notes := app.noteStore(); notes != nil {
+		if err := review.SaveRangeNote(notes, note); err != nil {
+			app.notices.SetProblem("Not saved: " + err.Error())
+		}
+	}
+	app.view.Review().PlaceRangeNotesAgain()
+	if app.browsing() && app.browser.review != nil {
+		app.browser.review.PlaceRangeNotesAgain()
 	}
 	app.placeSourceNotes()
+	if app.marksOpen() {
+		app.listMarks()
+	}
 	app.refreshOtherNotes()
 	app.view.ClearSelection()
 	app.view.Refresh()
@@ -99,14 +109,17 @@ func (app *app) oldNoteItems(file *review.File, index int) []codeview.MenuItem {
 }
 
 // placeSourceNotes places the notes on selected lines again on the files
-// navigation opened, which are not in the review.
+// navigation opened and those browsed, which are not in the review.
 func (app *app) placeSourceNotes() {
-	if app.navigator == nil || app.navigator.rangeNotes == nil {
-		return
+	if app.navigator != nil && app.navigator.rangeNotes != nil {
+		for _, file := range app.navigator.sources {
+			app.placeNotesOn(file)
+		}
 	}
-	all := app.navigator.rangeNotes()
-	for _, file := range app.navigator.sources {
-		file.PlaceRangeNotes(all)
+	if app.browser != nil {
+		for _, file := range app.browser.sources {
+			app.placeNotesOn(file)
+		}
 	}
 }
 

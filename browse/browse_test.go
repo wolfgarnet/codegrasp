@@ -231,3 +231,15 @@ func TestLineCounts(t *testing.T) {
 		}
 	}
 }
+
+func TestTreeOpenAll(t *testing.T) {
+	tree := NewTree([]string{"a.go", "cmd/goreview/main.go", "docs/x/spec.md"})
+	tree.OpenAll()
+	assert.Equal(t, []string{
+		"cmd/goreview/ open",
+		"  main.go",
+		"docs/x/ open",
+		"  spec.md",
+		"a.go",
+	}, labels(tree.Rows()))
+}

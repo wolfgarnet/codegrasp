@@ -90,6 +90,18 @@ func (tree *Tree) Toggle(path string) {
 	tree.open[path] = !tree.open[path]
 }
 
+// OpenAll unfolds every folder.
+func (tree *Tree) OpenAll() {
+	var open func(current *folder)
+	open = func(current *folder) {
+		for _, child := range current.folders {
+			tree.open[child.path] = true
+			open(child)
+		}
+	}
+	open(tree.root)
+}
+
 // Reveal unfolds the folders holding a file, so its row shows. It reports
 // whether the tree holds the file.
 func (tree *Tree) Reveal(path string) bool {

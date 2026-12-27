@@ -36,8 +36,14 @@ type browser struct {
 	// picker is in a review.
 	headingRow  *widget.Container
 	placeholder *widgets.FixedHeight
-	// history is on show in place of the tree, nil for the tree.
+	// history is on show in place of the tree, nil for the tree; marks
+	// likewise.
 	history *browseHistory
+	marks   *marksPane
+	// filter is the tag whose files alone the tree shows, "" for all;
+	// allTree is the whole tree meanwhile.
+	filter  string
+	allTree *browse.Tree
 	// commits are the commits' changes loaded from the history, by hash;
 	// commitOf says which commit a loaded change is.
 	commits  map[string]*review.Review
@@ -398,6 +404,7 @@ func (app *app) browseSource(path string) (*review.File, error) {
 	if browser.generated[path] {
 		file.Generated = "generated"
 	}
+	app.placeNotesOn(file)
 	browser.sources[path] = file
 	return file, nil
 }

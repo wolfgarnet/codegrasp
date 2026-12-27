@@ -75,6 +75,9 @@ var keySections = []help.Section{
 		{Key: "b", Does: "beside a file browsed: who last changed each line, and when; again, hidden"},
 		{Key: "hover the blame", Does: "the commit's whole message above the code"},
 		{Key: "click the blame", Does: "the change of that line's commit, at the line"},
+		{Key: "c", Does: "on a selection in a file browsed: a note; #words in it are marks (#auth, #hot-path)"},
+		{Key: "right-click", Does: "in a file browsed: Mark its function or type, with #tags"},
+		{Key: "M", Does: "the marks and notes in place of the tree, by tag; a click goes to one, or on a tag shows its files; again or esc, the tree"},
 	}},
 	{Name: "Activity", Keys: []help.Key{
 		{Key: "A", Does: "what the team did over time: commits, lines, files, active days, pull requests and reviews per person"},

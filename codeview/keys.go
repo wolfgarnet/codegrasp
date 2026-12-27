@@ -133,6 +133,8 @@ func (view *CodeView) handleBrowseKeys(shift bool, page float64) {
 		view.OnHistory(true)
 	case typed('b') && view.OnBlame != nil:
 		view.OnBlame()
+	case typed('M') && view.OnMarks != nil:
+		view.OnMarks()
 	// A commit's change, from the history, steps as a review does.
 	case view.InSource():
 	case typed(']'):

@@ -213,7 +213,7 @@ func TestBrowseMenuOffersMechanics(t *testing.T) {
 	}
 	assert.Contains(t, found, "Explain the selection's mechanics", "it asks nothing of the review")
 	assert.NotContains(t, found, "Explain the selection", "the rest of the AI asks about a review")
-	assert.NotContains(t, found, "Write note on selection…")
+	assert.Contains(t, found, "Write note on selection…", "a file browsed takes notes")
 }
 
 func TestBrowseHistory(t *testing.T) {

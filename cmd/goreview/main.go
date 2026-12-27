@@ -128,6 +128,8 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
+	// With no arguments, the settings say whether to browse or review.
+	browsing = browsing || flag.NArg() == 0 && settings.Display.Start == "browse"
 	if browsing {
 		loader.Arguments = nil // B reviews the uncommitted changes
 		title = "HEAD"
@@ -190,7 +192,8 @@ func main() {
 	app.clipboard = clip.Open()
 	app.view.OnCopy = app.copyToClipboard
 	app.newNavigator(*directory, &listFace)
-	app.navigator.rangeNotes = func() []review.RangeNote { return app.view.Review().AllRangeNotes() }
+	app.notes = checks
+	app.navigator.rangeNotes = app.allRangeNotes
 	if pull != nil {
 		app.usePull(*directory, folder, *pull, false, &listFace)
 	} else if settings.GitHub.Detect {
@@ -288,6 +291,9 @@ type app struct {
 	activity *activityView
 	// browser shows the repository to read it; nil until first browsed.
 	browser *browser
+	// notes keeps the notes on lines and the marks: the repository's
+	// store, nil in tests that keep them in the review.
+	notes review.RangeNotes
 	// docs are the repository's files, for the documents AI questions
 	// name.
 	docs repositoryDocs
@@ -389,6 +395,7 @@ func newApp(reviewed *review.Review, codeFace *text.GoTextFace, listFace *text.F
 	result.view.OnBrowse = result.toggleBrowse
 	result.view.OnHistory = result.openHistory
 	result.view.OnBlame = result.toggleBlame
+	result.view.OnMarks = result.toggleMarks
 	result.view.OnMarginHover = result.hoverBlame
 	result.view.OnMarginClick = result.openBlameCommit
 	result.view.OnProgress = func(file *review.File) {

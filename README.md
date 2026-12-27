@@ -150,8 +150,10 @@ review: its files as a tree on the left, every folder folded, and
 a file whole on the right. A click on a folder folds or unfolds it, on a
 file shows it. Without a revision it shows the working tree, as on disk;
 with one, that commit's files. `Shift Shift` finds a file and shows it;
-`Alt+←` and `Alt+→` go between the files shown. Checks, notes and the
-other review keys are off; Go navigation works in the working tree.
+`Alt+←` and `Alt+→` go between the files shown. Checks and the other
+review keys are off; Go navigation works in the working tree. Set
+`display.start: browse` to open on the repository when goreview is started
+with no arguments.
 
 `B` switches between reviewing and browsing in the same window. From a
 review it browses what you review (the commit picked, the range's last
@@ -174,6 +176,19 @@ hash, day and author on the first line of each run, the older half of the
 file's commits dimmed, and "not committed" for lines changed on disk.
 Hovering a run shows the commit's whole message above the code; a click
 shows its change at that line. `b` again hides it; while on, it follows you from file to file.
+
+Notes work on the files you browse: select lines and press `c`. A `#word`
+in a note is a mark (`#auth`, `#hot-path`); a note of marks alone is for you,
+and stays out of exported and sent reviews. Right-click in a Go function or
+type and pick *Mark* to mark all of it. Notes keep the lines' text and the
+Go declaration they are in: when lines move, even far, the note finds them
+again; when they are edited, it stays on its declaration, saying so; when
+the declaration moves to another file, the marks list moves the note there.
+What can't be found is listed as lost, never dropped.
+
+`M` shows the marks and notes in place of the tree, by tag, then the notes
+with none. A click on one shows it; a click on a tag shows only the files
+holding it, every folder open, and Escape shows every file again.
 
 ## Keys
 

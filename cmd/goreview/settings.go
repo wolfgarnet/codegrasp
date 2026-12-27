@@ -38,6 +38,7 @@ func onThePage(kind string) string {
 // settingChoices are the values a setting takes, for those with few.
 var settingChoices = map[string][]string{
 	"display.layout": {"unified", "split"},
+	"display.start":  {"review", "browse"},
 	"ai.agent":       agentChoices(),
 }
 
