@@ -1,6 +1,6 @@
 # Codebase — Living Spec
 
-Status: **phase 6 built**, waiting for confirmation. All phases built.
+Status: **all phases done**.
 
 ## Goal
 goreview becomes a tool for reading a repository first and reviewing a
@@ -585,3 +585,4 @@ and edges; goreview and the Mermaid parser only build them.
   Mermaid parser goes there.
 - v13 (2026-12-27): phase 6 built: Markdown rendered in browse and in
   answers, flowcharts drawn, links followed.
+- v14 (2026-12-27): all phases confirmed.
