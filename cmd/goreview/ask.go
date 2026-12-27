@@ -53,6 +53,9 @@ type askPanel struct {
 	answer   strings.Builder
 	final    string // the whole answer, from agents that report it at the end
 	events   <-chan ask.Event
+	// gathered delivers the history read before the first question, for
+	// the follow-ups' context.
+	gathered chan string
 	cancel   context.CancelFunc
 	started  time.Time
 	activity string
@@ -155,6 +158,7 @@ func (app *app) newAskPanel(face *text.Face, agent ask.Agent, agentErr error) {
 	buttons.AddChild(
 		app.newButton(face, "Save answer as note", "Keep the answer as a note on the change it is about.", app.saveAnswerAsNote),
 		app.newButton(face, "Copy answer", "Copy the answer to the clipboard.", app.copyAnswer),
+		app.newButton(face, "Ask again", "Ask the first question anew, about the code as it is now.", app.askAgain),
 	)
 	container := widget.NewContainer(
 		widget.ContainerOpts.BackgroundImage(image.NewNineSliceColor(theme.HeaderBackground)),
@@ -209,6 +213,18 @@ type askTarget struct {
 	change int
 	// plain asks about the code alone: no documents are named for it.
 	plain bool
+	// symbol and hash name the code read and its text when asked; lines
+	// are where an answer about it is saved as a note; keep, when set,
+	// keeps its first answer.
+	symbol string
+	hash   string
+	lines  *lineRange
+	keep   *keptAnswer
+	// calls writes out what calls the code and what it calls, once the
+	// call graph is built; gather reads its history, in the background,
+	// before the first question goes. Either may be nil.
+	calls  func() (string, string)
+	gather func() string
 }
 
 // changeTarget is a change as a target.
@@ -294,7 +310,35 @@ func (app *app) submitQuestion(question string) {
 	panel.question, panel.final, panel.activity, panel.failed = question, "", "thinking", ""
 	panel.answer.Reset()
 	panel.started = time.Now()
+	if gather := panel.target.gather; len(panel.turns) == 0 && gather != nil {
+		panel.activity = "reading the history"
+		panel.gathered = make(chan string, 1)
+		panel.events = app.gatherThenRun(ctx, gather, panel.target.context, question, panel.gathered)
+		return
+	}
 	panel.events = app.runAgent(ctx, panel.session, prompt)
+}
+
+// gatherThenRun reads what the first question needs that takes a while,
+// the history, then asks: in the background. The history also goes to
+// gathered, for the follow-ups.
+func (app *app) gatherThenRun(ctx context.Context, gather func() string, context ask.Context, question string, gathered chan<- string) <-chan ask.Event {
+	events := make(chan ask.Event, 1)
+	go func() {
+		defer close(events)
+		context.History = gather()
+		gathered <- context.History
+		if ctx.Err() != nil {
+			return
+		}
+		for event := range app.runAgent(ctx, "", ask.FirstPrompt(context, question)) {
+			select {
+			case events <- event:
+			case <-ctx.Done():
+			}
+		}
+	}()
+	return events
 }
 
 // runAgent asks the agent where the code under review is: the repository's
@@ -341,6 +385,13 @@ func (app *app) pollAsk() {
 		return
 	}
 	defer app.renderAsk()
+	select {
+	case history := <-panel.gathered:
+		panel.target.context.History = history
+		panel.gathered = nil
+		panel.activity = "thinking"
+	default:
+	}
 	for {
 		select {
 		case event, more := <-panel.events:
@@ -388,6 +439,9 @@ func (app *app) finishAnswer() {
 	}
 	if answer != "" {
 		panel.turns = append(panel.turns, ask.Turn{Question: panel.question, Answer: strings.TrimSpace(answer)})
+		if panel.failed == "" {
+			app.keepAnswer(strings.TrimSpace(answer))
+		}
 	}
 	panel.running, panel.cancel, panel.events = false, nil, nil
 	app.refreshAskTitle()
@@ -492,6 +546,10 @@ func (app *app) saveAnswerAsNote() {
 		return
 	}
 	file, change := panel.target.file, panel.target.change
+	if change < 0 && panel.target.lines != nil && file != nil {
+		app.saveAnswerOnLines(file, *panel.target.lines, answer)
+		return
+	}
 	if change < 0 {
 		app.notices.Notify("Notes belong to changes; this answer is about " + panel.target.about + ". Copy answer copies it")
 		return

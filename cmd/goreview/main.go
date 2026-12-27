@@ -193,6 +193,11 @@ func main() {
 	app.view.OnCopy = app.copyToClipboard
 	app.newNavigator(*directory, &listFace)
 	app.notes = checks
+	if answers, err := store.OpenAnswers(store.AnswersPath(checksPath)); err != nil {
+		report.Warnings = append(report.Warnings, err.Error()+" (answers won't be kept)")
+	} else {
+		app.answers = answers
+	}
 	app.navigator.rangeNotes = app.allRangeNotes
 	if pull != nil {
 		app.usePull(*directory, folder, *pull, false, &listFace)
@@ -297,6 +302,9 @@ type app struct {
 	// notes keeps the notes on lines and the marks: the repository's
 	// store, nil in tests that keep them in the review.
 	notes review.RangeNotes
+	// answers are the agents' answers about code read, kept; nil keeps
+	// none.
+	answers *store.Answers
 	// docs are the repository's files, for the documents AI questions
 	// name.
 	docs repositoryDocs

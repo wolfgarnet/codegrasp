@@ -48,6 +48,16 @@ type Context struct {
 	Selection string
 	// Docs are the documents the agent is asked to read first.
 	Docs []Doc
+	// Reading says the code is read, not reviewed: nothing is under
+	// review, and the agent is told so.
+	Reading bool
+	// Callers are where the code is called from, and Callees what it
+	// calls, written out, for Go.
+	Callers string
+	Callees string
+	// History is the commits that last changed the code, with their
+	// pull requests where known, newest first.
+	History string
 }
 
 // Turn is one question and its answer.
@@ -60,6 +70,13 @@ const instructions = `You are helping someone review a code change in the reposi
 current directory. Read any files you need, but do not change anything: no
 edits, no commands that modify files or state. Answer the question directly
 and concisely, in plain text; quote code only where it helps.`
+
+const readingInstructions = `You are helping someone read and understand the code of the repository in
+the current directory. Read any files you need, but do not change anything:
+no edits, no commands that modify files or state. Answer the question
+directly and concisely, in Markdown; quote code only where it helps. Where a
+picture of how things connect helps, add one Mermaid flowchart in a
+` + "```mermaid" + ` block: a few nodes, named as in the code.`
 
 // ChangeContext gathers the context of change index in file: the change as
 // the export shows it, and the code unit the view keeps around it.
@@ -166,7 +183,7 @@ func UnitContext(file *review.File, first int, last int, line int, name string, 
 // FirstPrompt is the prompt for the first question about a change.
 func FirstPrompt(context Context, question string) string {
 	var builder strings.Builder
-	builder.WriteString(instructions + "\n")
+	builder.WriteString(instructionsFor(context) + "\n")
 	writeContext(&builder, context)
 	fmt.Fprintf(&builder, "\nQuestion:\n%s\n", question)
 	return builder.String()
@@ -180,7 +197,7 @@ func FollowUpPrompt(question string) string { return question + "\n" }
 // conversation: everything again, the turns so far, and the new question.
 func TranscriptPrompt(context Context, turns []Turn, question string) string {
 	var builder strings.Builder
-	builder.WriteString(instructions + "\n")
+	builder.WriteString(instructionsFor(context) + "\n")
 	writeContext(&builder, context)
 	builder.WriteString("\nThe conversation so far:\n")
 	for _, turn := range turns {
@@ -188,6 +205,15 @@ func TranscriptPrompt(context Context, turns []Turn, question string) string {
 	}
 	fmt.Fprintf(&builder, "\nNew question:\n%s\n", question)
 	return builder.String()
+}
+
+// instructionsFor are the instructions for reading code, or reviewing a
+// change.
+func instructionsFor(context Context) string {
+	if context.Reading {
+		return readingInstructions
+	}
+	return instructions
 }
 
 func writeContext(builder *strings.Builder, context Context) {
@@ -227,7 +253,20 @@ func writeContext(builder *strings.Builder, context Context) {
 	if context.Threads != "" {
 		fmt.Fprintf(builder, "\nReview threads on it:\n%s\n", context.Threads)
 	}
+	if context.Callers != "" {
+		fmt.Fprintf(builder, "\nWhere it is called from:\n%s", context.Callers)
+	}
+	if context.Callees != "" {
+		fmt.Fprintf(builder, "\nWhat it calls:\n%s", context.Callees)
+	}
+	if context.History != "" {
+		fmt.Fprintf(builder, "\nThe commits that last changed it, newest first (their authors' account of why):\n%s", context.History)
+	}
 	if context.Notes != "" {
-		fmt.Fprintf(builder, "\nThe reviewer's notes on these lines:\n%s\n", context.Notes)
+		who := "reviewer's"
+		if context.Reading {
+			who = "reader's"
+		}
+		fmt.Fprintf(builder, "\nThe %s notes on these lines:\n%s\n", who, context.Notes)
 	}
 }

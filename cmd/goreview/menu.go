@@ -111,8 +111,10 @@ func (app *app) contextMenu(target codeview.Target) []codeview.MenuItem {
 		}})
 	}
 	if app.browsing() {
-		ai = nil // the AI asks about a review
-		if !app.view.InSource() {
+		ai = nil // the review's questions; code read has its own
+		if app.view.InSource() && target.File != nil {
+			ai = app.readingItems(target, found, hasUnit)
+		} else {
 			notes = nil // a commit's change is read, not noted
 		}
 	}

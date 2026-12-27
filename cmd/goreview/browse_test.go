@@ -212,7 +212,8 @@ func TestBrowseMenuOffersMechanics(t *testing.T) {
 		found = append(found, item.Label)
 	}
 	assert.Contains(t, found, "Explain the selection's mechanics", "it asks nothing of the review")
-	assert.NotContains(t, found, "Explain the selection", "the rest of the AI asks about a review")
+	assert.Contains(t, found, "Explain the selection", "code read has questions of its own")
+	assert.NotContains(t, found, "Explain this change", "the review's questions are not offered")
 	assert.Contains(t, found, "Write note on selection…", "a file browsed takes notes")
 }
 

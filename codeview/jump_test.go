@@ -200,3 +200,7 @@ func ways(history *History) [2]bool {
 func TestFaint(t *testing.T) {
 	assert.Equal(t, color.NRGBA{R: 10, G: 20, B: 30, A: 0x40}, faint(color.NRGBA{R: 10, G: 20, B: 30, A: 0x80}))
 }
+
+func TestMouseTint(t *testing.T) {
+	assert.Equal(t, color.NRGBA{R: 200, G: 210, B: 220, A: 0x14}, mouseTint(color.NRGBA{R: 200, G: 210, B: 220, A: 0xff}), "the text's colour, washed out")
+}

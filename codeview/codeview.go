@@ -138,6 +138,9 @@ type CodeView struct {
 	// click would do something (References set when Shift is held too).
 	OnHover func(request Request) (start int, length int, clickable bool)
 	hover   hoverMark
+	// mouseRow is the row under the mouse, tinted to follow it; -1 for
+	// none.
+	mouseRow int
 	// annotations are what the app put under lines, per file; opened holds
 	// the ones the reviewer opened or closed, by key.
 	annotations map[*review.File][]Annotation
@@ -254,6 +257,7 @@ var DefaultSettings = Settings{Folds: FoldSettings{Context: 6, Minimum: 4}, TabW
 func New(reviewed *review.Review, face *text.GoTextFace, scale float64, settings Settings, options ...widget.WidgetOpt) *CodeView {
 	view := &CodeView{
 		widget:    widget.NewWidget(options...),
+		mouseRow:  -1,
 		face:      face,
 		theme:     settings.Theme,
 		scale:     scale,
@@ -1238,6 +1242,10 @@ func (view *CodeView) handleMouse() {
 	// code at all.
 	right, onCode := geometry.codeAt(cursor.X)
 	onCode = onCode && cursor.In(geometry.body)
+	view.mouseRow = -1
+	if cursor.In(geometry.body) && !view.Suspended {
+		view.mouseRow = view.rowAt(cursor.Y)
+	}
 
 	// With Ctrl held, the identifier under the mouse is marked when a click
 	// would navigate, and the cursor becomes a hand.
@@ -1434,6 +1442,10 @@ func (view *CodeView) drawBody(screen *ebiten.Image, geometry layout) {
 			view.drawSplitRow(screen, body, geometry, index, row, top)
 		default:
 			view.drawUnifiedRow(screen, body, geometry, index, row, top)
+		}
+		if index == view.mouseRow && row.Kind != RowFold && row.Kind != RowNote && row.Kind != RowAnnotation &&
+			row.Kind != RowRangeNote && row.Kind != RowOldNote {
+			fillFloat(body, left, top, width, view.lineHeight, mouseTint(theme.Text))
 		}
 	}
 	view.drawScopeBoxes(body, geometry)
@@ -1951,6 +1963,14 @@ func fillFloat(destination *ebiten.Image, x float64, y float64, width float64, h
 
 // faint is a colour at half its opacity, to tint a whole line where a
 // word would take it whole.
+// mouseTint is the line under the mouse: a wash of the text's colour,
+// which shows on light and dark themes alike, over any line's background.
+func mouseTint(colour color.Color) color.Color {
+	value := color.NRGBAModel.Convert(colour).(color.NRGBA)
+	value.A = 0x14
+	return value
+}
+
 func faint(colour color.Color) color.Color {
 	value := color.NRGBAModel.Convert(colour).(color.NRGBA)
 	value.A /= 2

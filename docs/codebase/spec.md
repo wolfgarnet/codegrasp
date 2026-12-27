@@ -290,6 +290,52 @@ questions, as they do now.
   belong to it.
 - The mouse shows the hand over a place in the references panel.
 
+## Built (phase 3)
+- Browsing a source file, the menu offers, on the unit at the line:
+  Explain, Why is it here?, How is it used?, Improve, and Ask about it…;
+  on a selection: Explain the selection, Ask about the selection…, and
+  the mechanics as before. A note or mark's own menu adds Explain the
+  code it is on and Ask about it…. The review's questions are not
+  offered while browsing.
+- The why, usage and improve questions are settings beside the other
+  Explain questions (`ai.explain.why`, `usage`, `improve`).
+- The prompt for code read (`ask.Context.Reading`) says the code is
+  read, not reviewed, and asks for one small Mermaid flowchart where a
+  picture helps. Its context: the unit's code, its callers (site and
+  line of code, at most 15) and callees (name and declaration, at most
+  20) from the call graph, built first when needed; the commits that
+  last changed its lines (blame, at most 5, newest first, messages cut
+  to 10 lines); the pull requests of the two newest, through
+  `gh api repos/{owner}/{repo}/commits/<hash>/pulls`; documents as
+  before; and notes on its lines.
+- The history is read in the background as the question goes, so
+  asking never waits on git or gh; it is kept for follow-ups.
+- Answers are kept in `.git/goreview/answers.json` (`store.Answers`),
+  keyed by path, symbol (Go `Name` or `Type.Method`, else the unit's
+  name), kind and question; a question asked again replaces its answer.
+  The text hash is of the unit's lines.
+- Asking a kind again shows the kept answer at once, as the start of
+  the conversation, so a follow-up goes on from it. A notice says who
+  answered and when, or that the code has changed since and the answer
+  may be stale. **Ask again** asks the first question anew and keeps
+  the new answer.
+- **Save answer as note** on code read saves a note on the unit's or
+  selection's lines, anchored to its symbol as notes are.
+- The outline shows a dot after a symbol with a kept answer.
+
+Differed from the plan:
+- Kinds are offered on the unit at the line, a selection, or a note's
+  menu. Not yet from the outline or the marks list; their entries
+  only go to the code, where the menu asks.
+- Only the first answer of a conversation is kept; follow-ups are not.
+- Callers and callees are sent as their sites and names, not with
+  their signatures and lines; the agent reads the files.
+
+## Revised after use (phase 3)
+- The code line under the mouse is tinted, in review and browse, with a
+  faint wash of the text colour over its background. Folds, notes and
+  annotations are not.
+
 ## Design notes
 
 ### Home and modes
@@ -380,3 +426,5 @@ and edges; goreview and the Mermaid parser only build them.
 - v4 (2026-12-27): on trying it: the call line tinted, the references
   list coloured and grouped by file, panels across the bottom, the hand
   over its places.
+- v5 (2026-12-27): phase 3 built.
+- v6 (2026-12-27): the line under the mouse tinted.

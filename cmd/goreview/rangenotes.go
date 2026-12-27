@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/wolfgarnet/goreview/ask"
 	"github.com/wolfgarnet/goreview/codeview"
 	"github.com/wolfgarnet/goreview/export"
 	"github.com/wolfgarnet/goreview/navigate"
@@ -128,11 +129,32 @@ func (app *app) rangeNoteItems(file *review.File, index int) []codeview.MenuItem
 	if index >= len(file.Placed) {
 		return nil
 	}
-	note := file.Placed[index].RangeNote
-	return []codeview.MenuItem{
+	placed := file.Placed[index]
+	note := placed.RangeNote
+	items := []codeview.MenuItem{
 		{Label: "Edit note", Action: func() { app.openRangeNote(file, note) }},
 		{Label: "Delete note", Action: func() { app.saveRangeNote(note, "") }},
 	}
+	if !app.browsing() || !app.view.InSource() || placed.Lost() {
+		return items
+	}
+	// The code a mark or note is on, asked about as code read.
+	name := note.Symbol
+	if name == "" {
+		name = fmt.Sprintf("lines %d–%d", file.Diff.Lines[placed.First].New, file.Diff.Lines[placed.Last].New)
+	}
+	context := ask.UnitContext(file, placed.First, placed.Last, placed.First, name, "", "")
+	context.Notes = rangeNotesBetween(file, placed.First, placed.Last)
+	unit := unitAsk{
+		askTarget: askTarget{about: name + " in " + file.Diff.Path(), context: context, file: file, change: -1},
+		name:      name, first: placed.First, last: placed.Last, onNew: true,
+	}
+	read := app.readingTarget(file, unit)
+	items = append(items, codeview.MenuItem{Separator: true},
+		codeview.MenuItem{Label: "Explain the code it is on", Action: func() { app.askReading(read, kindExplain, app.explain.Unit) }},
+		codeview.MenuItem{Label: "Ask about the code it is on…", Action: func() { app.startAskAbout(read) }},
+	)
+	return items
 }
 
 // rangeNotesBetween are the notes on selected lines that overlap the diff

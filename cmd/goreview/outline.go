@@ -239,7 +239,11 @@ func (app *app) outlineLabel(row *outlineRow) string {
 	if _, method, ok := strings.Cut(name, "."); ok && row.underType {
 		name = method
 	}
-	return strings.Repeat("  ", row.depth) + app.listMark(fmt.Sprintf("%-6s", row.symbol.Kind)) + " " + name
+	label := strings.Repeat("  ", row.depth) + app.listMark(fmt.Sprintf("%-6s", row.symbol.Kind)) + " " + name
+	if app.answers != nil && app.answers.Has(row.symbol.Path, row.symbol.Name) {
+		label += " " + markdown.Text("•", hexColour(app.theme.Accent)) // an answer is kept about it
+	}
+	return label
 }
 
 // pickOutline folds or unfolds a package, or goes to a declaration.

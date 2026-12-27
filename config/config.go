@@ -174,6 +174,11 @@ type Explain struct {
 	Thread string `yaml:"thread"`
 	// Group is asked by Explain this group, on a group of changes.
 	Group string `yaml:"group"`
+	// Why, Usage and Improve are asked about code read while browsing:
+	// why it is there, how it is used, and how it could be better.
+	Why     string `yaml:"why"`
+	Usage   string `yaml:"usage"`
+	Improve string `yaml:"improve"`
 }
 
 // Quick is a question asked from the context menu: Label is the entry,
@@ -314,6 +319,17 @@ const DefaultMechanics = "Explain mechanically how the selected code works, step
 	"Stay inside this code: don't explain the product or guess at why it was written. " +
 	"Read another file only to learn what a function it calls does."
 
+// DefaultWhy, DefaultUsage and DefaultImprove are what the questions
+// about code read while browsing ask.
+const (
+	DefaultWhy = "Why is this code here? Say what need it meets and what would break or be missing without it. " +
+		"Use the commits and pull requests that changed it as the authors' account, and check it against the code."
+	DefaultUsage = "How is this used? Walk through where it is called from and what each caller relies on it for, " +
+		"and what it calls in turn. Say if anything uses it in a surprising way."
+	DefaultImprove = "How could this code be better? Name the most worthwhile improvements, most valuable first: " +
+		"clarity, correctness, edge cases, performance, tests. For each, say why and sketch the change. Don't make any edits."
+)
+
 func Default() Config {
 	var config Config
 	config.Fold.Minimum = 4
@@ -338,6 +354,9 @@ func Default() Config {
 	config.AI.Explain.Mechanics = DefaultMechanics
 	config.AI.Explain.Group = "Explain what this group of changes does as a whole and how its changes fit together. Say whether the summary matches the code, and point out anything that looks wrong or missing."
 	config.AI.Explain.Thread = "Explain this review thread: what the reviewers ask or point out, whether the code addresses it, and what a good reply or fix would be."
+	config.AI.Explain.Why = DefaultWhy
+	config.AI.Explain.Usage = DefaultUsage
+	config.AI.Explain.Improve = DefaultImprove
 	config.AI.Docs.Patterns = slices.Clone(ask.DefaultDocPatterns)
 	config.AI.Docs.Most = ask.DefaultMostDocs
 	config.AI.Groups.Prompt = groups.DefaultInstructions

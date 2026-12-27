@@ -197,6 +197,16 @@ navigation has read the module.
 with none. A click on one shows it; a click on a tag shows only the files
 holding it, every folder open, and Escape shows every file again.
 
+Right-click in a function, type or block of a file browsed to ask the AI
+about it: **Explain**, **Why is it here?**, **How is it used?**, **Improve**,
+or a question of your own. With the code go what calls it and what it calls
+(Go), the commits that last changed it with their pull requests, nearby
+documents, and your notes on it. A note or mark's own menu asks about the
+code it is on. The first answer to each is kept in `.git/goreview/answers.json`:
+asking again shows it at once, and says when the code has changed since.
+**Ask again** asks anew. **Save answer as note** keeps it as a note on the
+code. In the outline, a dot marks what has a kept answer.
+
 ## Keys
 
 **Anything, by name.** Tap `Shift` twice to open a box over the code that
