@@ -13,7 +13,7 @@ import (
 	"github.com/hajimehoshi/ebiten/v2/inpututil"
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
 
-	"github.com/wolfgarnet/pixframe/markdown"
+	"github.com/wolfgarnet/pixframe/markdown/document"
 	"github.com/wolfgarnet/pixframe/widgets"
 
 	"github.com/wolfgarnet/goreview/ask"
@@ -29,10 +29,11 @@ type askPanel struct {
 
 	panel *widgets.FixedHeight
 	title *widget.Text
-	area  *widget.TextArea
-	row   *widget.Container
-	input *widget.TextInput
-	open  bool
+	// document shows the conversation.
+	document *document.Document
+	row      *widget.Container
+	input    *widget.TextInput
+	open     bool
 	// focusPending focuses the question input on the next update.
 	focusPending bool
 
@@ -92,27 +93,58 @@ func (app *app) askWrite(kind askPartKind, text string) {
 	panel.dirty = true
 }
 
-// renderAsk draws the conversation again when it changed: answers as
-// Markdown, questions and notices as they are. Once per poll at most, so a
-// streamed answer isn't rendered for every piece.
+// renderAsk shows the conversation again when it changed, as one
+// Markdown text: questions strong, notices quoted, answers as written.
+// Once per poll at most, so a streamed answer isn't rendered for every
+// piece. Scrolled to its end, it stays there as the answer arrives.
 func (app *app) renderAsk() {
 	panel := app.asker
 	if !panel.dirty {
 		return
 	}
 	panel.dirty = false
+	shown := panel.document
+	before := shown.Offset()
+	shown.ScrollBy(1 << 30)
+	atEnd := shown.Offset() == before
+	shown.ScrollBy(before - shown.Offset())
+	shown.SetText(transcriptMarkdown(panel.transcript))
+	if atEnd {
+		shown.ScrollBy(1 << 30)
+	}
+}
+
+// transcriptMarkdown is a conversation as Markdown.
+func transcriptMarkdown(transcript []askPart) string {
 	var parts []string
-	for _, part := range panel.transcript {
+	for _, part := range transcript {
 		switch part.kind {
 		case questionPart:
-			parts = append(parts, markdown.Text("› "+part.text, app.markdownStyle().Strong))
+			parts = append(parts, "**› "+escapeMarkdown(part.text)+"**")
 		case noticePart:
-			parts = append(parts, markdown.Text(part.text, app.markdownStyle().Dim))
+			var lines []string
+			for _, line := range strings.Split(part.text, "\n") {
+				lines = append(lines, "> "+escapeMarkdown(line))
+			}
+			parts = append(parts, strings.Join(lines, "\n"))
 		default:
-			parts = append(parts, markdown.Render(part.text, app.markdownStyle()))
+			parts = append(parts, part.text)
 		}
 	}
-	panel.area.SetText(strings.Join(parts, "\n\n"))
+	return strings.Join(parts, "\n\n")
+}
+
+// escapeMarkdown keeps text written by the user from being read as
+// Markdown.
+func escapeMarkdown(text string) string {
+	var escaped strings.Builder
+	for _, character := range text {
+		if strings.ContainsRune("\\`*_{}[]()#+-.!|~<>", character) {
+			escaped.WriteRune('\\')
+		}
+		escaped.WriteRune(character)
+	}
+	return escaped.String()
 }
 
 // docsNotice says which documents a question names for the agent to read
@@ -143,17 +175,11 @@ func (app *app) newAskPanel(face *text.Face, agent ask.Agent, agentErr error) {
 		widget.TextOpts.Padding(&widget.Insets{Left: int(10 * scale), Top: int(4 * scale), Bottom: int(4 * scale)}),
 	)
 	background := image.NewNineSliceColor(theme.Background)
-	panel.area = widget.NewTextArea(
-		widget.TextAreaOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.MinSize(0, int(60*scale)))),
-		widget.TextAreaOpts.ScrollContainerImage(&widget.ScrollContainerImage{Idle: background, Disabled: background, Mask: background}),
-		widget.TextAreaOpts.SliderParams(app.kit.SliderParams()),
-		widget.TextAreaOpts.ShowVerticalScrollbar(),
-		widget.TextAreaOpts.VerticalScrollMode(widget.ScrollEnd),
-		widget.TextAreaOpts.FontFace(face),
-		widget.TextAreaOpts.FontColor(theme.Text),
-		widget.TextAreaOpts.TextPadding(widget.Insets{Left: int(10 * scale), Right: int(10 * scale), Top: int(6 * scale), Bottom: int(6 * scale)}),
-		widget.TextAreaOpts.ProcessBBCode(true),
-	)
+	// Answers are Markdown: their flowcharts drawn, their links to the
+	// repository's files followed.
+	panel.document = document.New(app.kit)
+	panel.document.OnLink = func(target string) { app.openLink("", target) }
+	panel.document.Style = app.markdownStyle
 	buttons := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout(
 		widget.RowLayoutOpts.Spacing(int(8*scale)),
 		widget.RowLayoutOpts.Padding(&widget.Insets{Left: int(10 * scale), Top: int(4 * scale), Bottom: int(4 * scale)}),
@@ -171,7 +197,7 @@ func (app *app) newAskPanel(face *text.Face, agent ask.Agent, agentErr error) {
 			widget.GridLayoutOpts.Stretch([]bool{true}, []bool{false, true, false}),
 		)),
 	)
-	container.AddChild(panel.title, panel.area, buttons)
+	container.AddChild(panel.title, panel.document, buttons)
 	panel.panel = widgets.NewResizable(container, int(320*scale), scale, &app.theme.Theme)
 
 	panel.row = widget.NewContainer(

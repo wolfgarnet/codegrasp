@@ -96,13 +96,13 @@ func TestSwitchThemeRecoloursMarkdown(t *testing.T) {
 	application.startAsk(application.view.Review().Files[0], 0, "")
 	answer(t, application, "What?")
 	dark := hexColour(themes.Dark.Strong)
-	assert.Contains(t, application.asker.area.GetText(), "[color="+dark+"]one")
+	assert.Contains(t, application.asker.document.Shown(), "[color="+dark+"]one")
 
 	application.switchTheme(themes.Light)
 	application.renderAsk()
 	light := hexColour(themes.Light.Strong)
-	assert.Contains(t, application.asker.area.GetText(), "[color="+light+"]one", "the answer's Markdown in the new colours")
-	assert.NotContains(t, application.asker.area.GetText(), "[color="+dark+"]")
+	assert.Contains(t, application.asker.document.Shown(), "[color="+light+"]one", "the answer's Markdown in the new colours")
+	assert.NotContains(t, application.asker.document.Shown(), "[color="+dark+"]")
 }
 
 func TestOwnThemeSwitchesAtOnce(t *testing.T) {

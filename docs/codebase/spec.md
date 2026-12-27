@@ -1,6 +1,6 @@
 # Codebase — Living Spec
 
-Status: **phase 5 built**, waiting for confirmation.
+Status: **phase 6 built**, waiting for confirmation. All phases built.
 
 ## Goal
 goreview becomes a tool for reading a repository first and reviewing a
@@ -59,7 +59,8 @@ questions, as they do now.
 - `ask/`: context for questions about code, kinds of question, the
   change request prompt.
 - `export/`: change requests as Markdown.
-- New `mermaid/`: a flowchart subset parsed into a graph.
+- pixframe's `graph/mermaid`: a flowchart subset parsed into a graph
+  (moved there in v12: its document draws diagram blocks itself).
 - pixframe: a `graph` widget (layout, pan, zoom, hover, click) and
   Markdown with blocks (a diagram between paragraphs).
 
@@ -150,8 +151,9 @@ questions, as they do now.
   click to code. Layout is tested in pixframe.
 
 ### Phase 6: Markdown and Mermaid
-- Needs pixframe's Markdown with blocks: paragraphs, headings, lists,
-  code, tables, and a diagram block.
+- Needs pixframe's Markdown with blocks and its Mermaid parser,
+  specified in pixframe's `docs/markdown/spec.md` (flowcharts in the
+  graph, then Markdown as blocks).
 - Markdown files in browse show rendered, with `m` switching between
   rendered and source. Links to other files of the repository open
   them.
@@ -442,6 +444,41 @@ Differed from the plan:
   other character alone. In review and browse alike; Ctrl's link mark
   draws over it.
 
+## Built (phase 6)
+- pixframe's Markdown spec, both phases: flowcharts in the graph (shapes,
+  directions, subgraphs as boxes), the Mermaid parser in
+  `graph/mermaid`, and `markdown/document`, Markdown as blocks with
+  diagrams drawn and links clickable.
+- Browse: a Markdown file (`.md`, `.markdown`) shows as a document in
+  the code view's place. `m` switches to its source and back, for every
+  Markdown file until switched again. While the document shows, j/k,
+  the arrows, Page Up/Down, Home and End scroll it, and the browse keys
+  (back, panes, graphs, `m`) still work.
+- Links: relative to the file they are in, `/` from the repository's
+  top; `:42` and `#L42` name a line. One out of the repository, to the
+  web or to a section of the page is said, not followed. A file opened
+  by a link is in the history, so Backspace returns.
+- Answers: the conversation is one Markdown document: questions strong
+  and escaped, notices quoted, answers as written. Scrolled to its end,
+  it follows the answer arriving; else the scroll stays. Links open from
+  the repository's top.
+- Tests: link targets; a Markdown file browsed, rendered, as source,
+  its link followed and back; the conversation as Markdown; the answer
+  tests on the document.
+
+- Review: a Markdown file shows its diff; `m` shows the file after the
+  change rendered, for every Markdown file until switched again. The
+  review keys work while it shows. The notes export moves from `m` to
+  `E`.
+
+Differed from the plan:
+- Rendered in a review too, at the user's wish; the plan had browse
+  only.
+- pixframe gained `Document.Style`, so the documents use goreview's
+  colours, and a Mermaid fence not yet closed shows as code, so a
+  diagram arriving doesn't show as broken (pixframe `1a1a829`).
+- Links to the web aren't opened: goreview opens no browser.
+
 ## Design notes
 
 ### Home and modes
@@ -544,3 +581,7 @@ and edges; goreview and the Mermaid parser only build them.
 - v10 (2026-12-27): phase 5 built: call, import and type graphs.
 - v11 (2026-12-27): Ctrl+click on a node goes to its code; a
   right-click menu on the graph; the token under the mouse tinted.
+- v12 (2026-12-27): phase 6 points at pixframe's Markdown spec; the
+  Mermaid parser goes there.
+- v13 (2026-12-27): phase 6 built: Markdown rendered in browse and in
+  answers, flowcharts drawn, links followed.

@@ -206,6 +206,14 @@ which; a double click on one shows its types. `T` shows the types of the
 package on show: what embeds what, and, dashed, what implements which
 interface. Drag to pan, Ctrl+wheel to zoom, `f` to fit, Escape to close.
 
+A Markdown file shows rendered, its Mermaid flowcharts drawn; `m` shows
+its source, and again rendered. In a review it shows its diff, and `m`
+the file as it is after the change, rendered. A link to another file of the repository
+opens it, at the line when it names one (`calls.go:42`, `#L42`). The
+wheel scrolls the page, Ctrl+wheel zooms the diagram under the mouse, a
+drag pans it. Answers show the same way, their links followed from the
+repository's top.
+
 `M` shows the marks and notes in place of the tree, by tag, then the notes
 with none. A click on one shows it; a click on a tag shows only the files
 holding it, every folder open, and Escape shows every file again.
@@ -271,7 +279,8 @@ note on the change" without a change in focus.
 | `[` / `]` | previous / next file |
 | `r` | reload: run the diff again, keeping checks and your place |
 | `c` | write or edit the note on the change, or with a selection, a note on the selected lines (Enter or a click elsewhere saves, Escape cancels, empty removes) |
-| `m` | export every note as Markdown: copied, and written to `.git/goreview/notes.md` |
+| `E` | export every note as Markdown: copied, and written to `.git/goreview/notes.md` |
+| `m` | a Markdown file rendered, its flowcharts drawn, or its diff again |
 | `g` | list the changes by group or by file |
 | `Shift`+`G` | group the changes by what they do, with the AI agent |
 | `-` `+` | broader or finer groups |

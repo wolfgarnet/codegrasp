@@ -21,7 +21,7 @@
 // keyed by each change's content: a change that is the same in a later
 // revision stays checked, and one that differs comes back unchecked.
 //
-// c writes a note on a change and m exports every note as Markdown to the
+// c writes a note on a change and E exports every note as Markdown to the
 // repository's .git/goreview/notes.md; -export prints them instead of
 // opening a window.
 //
@@ -308,6 +308,12 @@ type app struct {
 	activity *activityView
 	// graphs shows the module as a graph; nil until first opened.
 	graphs *graphPage
+	// rendered shows a Markdown file browsed as a document; nil until
+	// one is.
+	rendered *renderedMarkdown
+	// reviewRendered shows a review's Markdown files rendered, not as
+	// their diffs: m switches.
+	reviewRendered bool
 	// browser shows the repository to read it; nil until first browsed.
 	browser *browser
 	// notes keeps the notes on lines and the marks: the repository's
@@ -442,6 +448,7 @@ func newApp(reviewed *review.Review, codeFace *text.GoTextFace, listFace *text.F
 	result.view.OnRequest = result.requestKey
 	result.view.OnOutline = result.toggleOutline
 	result.view.OnGraph = result.openGraph
+	result.view.OnMarkdown = result.toggleMarkdown
 	result.view.OnMarginHover = result.hoverBlame
 	result.view.OnMarginClick = result.openBlameCommit
 	result.view.OnProgress = func(file *review.File) {
@@ -816,6 +823,8 @@ func (app *app) updateWindow(typing bool) {
 		app.syncCommitBanner()
 		app.syncBlame()
 	}
+	app.syncMarkdown()
+	app.markdownKeys(typing)
 	// The view's keys pause while typing goes to the note editor, the search
 	// or the question.
 	app.view.Suspended = typing

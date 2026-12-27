@@ -82,6 +82,16 @@ func heldKeys() []ebiten.Key {
 	return held
 }
 
+// Keys reads the view's keys while something else shows in its place, as
+// a Markdown file rendered: the view isn't updated then, but its keys
+// still go back, step through files, open the panes and switch back.
+func (view *CodeView) Keys() {
+	if view.Suspended {
+		return
+	}
+	view.handleKeys()
+}
+
 // handleBrowseKeys are the keys while browsing: moving, finding, going
 // back and forward, copying. What reviews (checks, notes, steps between
 // changes and files) is off.
@@ -145,6 +155,8 @@ func (view *CodeView) handleBrowseKeys(shift bool, page float64) {
 		view.OnGraph(GraphImports)
 	case typed('T') && view.OnGraph != nil:
 		view.OnGraph(GraphTypes)
+	case typed('m') && view.OnMarkdown != nil:
+		view.OnMarkdown()
 	// A commit's change, from the history, steps as a review does.
 	case view.InSource():
 	case typed(']'):

@@ -216,6 +216,9 @@ type CodeView struct {
 	// function at FocusLine, I the module's imports, T the types of the
 	// package on show.
 	OnGraph func(kind Graph)
+	// OnMarkdown is m: a Markdown file rendered, or as its source or
+	// diff.
+	OnMarkdown func()
 	// OnMarginHover tells of the margin's run under the mouse, "" when it
 	// leaves them; OnMarginClick of a click on one, at a line number.
 	OnMarginHover func(key string)
@@ -1030,8 +1033,10 @@ func (view *CodeView) handleKeys() {
 		view.OnActivity()
 	case typed('P') && view.OnFilesByPackage != nil:
 		view.OnFilesByPackage()
-	case typed('m') && view.OnExport != nil:
+	case typed('E') && view.OnExport != nil:
 		view.OnExport()
+	case typed('m') && view.OnMarkdown != nil:
+		view.OnMarkdown()
 	}
 }
 
@@ -1952,7 +1957,7 @@ var help = []HelpKey{
 	{"n N", "change"}, {"u", "unreviewed"}, {"x", "review+next"}, {"space", "toggle+next"}, {"shift shift", "anything"}, {"?", "keys"}, {"shift+space", "file"},
 	{"right-click", "menu"}, {"a", "ask AI"}, {"c", "note"},
 	{"/", "find"}, {"< >", "commit"}, {"ctrl+click", "definition"}, {"alt+←", "back"},
-	{"g G", "groups"}, {"o", "overview"}, {"- +", "zoom"}, {"m", "export"}, {"e", "folds"}, {"s", "split"}, {"[ ]", "file"}, {"ctrl+q", "quit"},
+	{"g G", "groups"}, {"o", "overview"}, {"- +", "zoom"}, {"E", "export"}, {"e", "folds"}, {"s", "split"}, {"[ ]", "file"}, {"ctrl+q", "quit"},
 }
 
 // helpExtraAt is where ExtraHelp goes in the help line: after the review

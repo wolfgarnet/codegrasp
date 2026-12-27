@@ -111,7 +111,7 @@ func TestAskSendsTheWholeConversationToAnAgentWithoutMemory(t *testing.T) {
 	second := application.asker.turns[1].Answer
 	assert.Contains(t, second, "Question: Why one?\nAnswer: ", "the follow-up resends the conversation")
 	assert.Contains(t, second, "New question:\nAnd two?")
-	assert.Contains(t, application.asker.area.GetText(), "› And two?")
+	assert.Contains(t, application.asker.document.Shown(), "› And two?")
 }
 
 // sessionParser reads "SESSION id" lines as the agent's session.
@@ -170,7 +170,7 @@ func TestAskAboutAnotherChangeStartsAfresh(t *testing.T) {
 
 	application.resetAsk()
 	assert.Empty(t, application.asker.turns)
-	assert.Empty(t, application.asker.area.GetText())
+	assert.Empty(t, application.asker.document.Shown())
 }
 
 func TestAnswersShowAsMarkdown(t *testing.T) {
@@ -181,7 +181,7 @@ func TestAnswersShowAsMarkdown(t *testing.T) {
 	application.startAsk(application.view.Review().Files[0], 0, "")
 
 	answer(t, application, "What is [link]?")
-	shown := application.asker.area.GetText()
+	shown := application.asker.document.Shown()
 	assert.Contains(t, shown, "[color="+application.markdownStyle().Strong+"]one[/color]", "the answer's Markdown in colour")
 	assert.Contains(t, shown, "[color="+application.markdownStyle().Code+"]x[/color]")
 	assert.Contains(t, shown, "› What is [ link]?", "the question as typed, kept from reading as BBCode")

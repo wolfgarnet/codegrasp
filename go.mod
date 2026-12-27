@@ -10,7 +10,7 @@ require (
 	github.com/ebitenui/ebitenui v0.7.3
 	github.com/hajimehoshi/ebiten/v2 v2.9.1
 	github.com/stretchr/testify v1.11.1
-	github.com/wolfgarnet/pixframe v0.0.0-20261227104517-cc7c4af23a49
+	github.com/wolfgarnet/pixframe v0.0.0-20261227193249-572c1f055ce1
 	golang.org/x/image v0.44.0
 	golang.org/x/tools v0.53.0
 	gopkg.in/yaml.v3 v3.0.1

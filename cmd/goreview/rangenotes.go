@@ -206,7 +206,7 @@ func (app *app) showOtherNotes(other *otherNotes) {
 	notes := other.notes
 	navigator := app.navigator
 	if navigator == nil || navigator.panel == nil {
-		app.notices.Notify("Notes in other files: " + strings.Join(otherWheres(notes), ", ") + " (m exports them)")
+		app.notices.Notify("Notes in other files: " + strings.Join(otherWheres(notes), ", ") + " (E exports them)")
 		return
 	}
 	items := make([]referenceItem, len(notes))

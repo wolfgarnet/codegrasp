@@ -21,6 +21,9 @@ import (
 // review is on show, and the review keeps its own meanwhile.
 type browser struct {
 	on bool
+	// markdownSource shows Markdown files as their source, not rendered:
+	// m switches.
+	markdownSource bool
 	// top is the repository's top folder; revision the commit browsed, ""
 	// for the working tree.
 	top      string
