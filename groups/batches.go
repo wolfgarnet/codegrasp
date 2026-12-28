@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/wolfgarnet/goreview/review"
+	"github.com/wolfgarnet/codegrasp/review"
 )
 
 // describeFormat is the answer asked of a batch; ParseDescriptions reads

@@ -7,7 +7,7 @@ import (
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
 
-	"github.com/wolfgarnet/goreview/review"
+	"github.com/wolfgarnet/codegrasp/review"
 )
 
 // Tone colours an annotation's label.

@@ -5,7 +5,7 @@ One page that shows every setting as it applies to the repository under
 review, and where each value comes from, and that changes them where they
 belong. Today the reviewer has to know two YAML files exist, where they
 are, and which one wins; the command line can only change a setting until
-goreview exits.
+grasp exits.
 
 The page lists every setting with:
 - its value in force;
@@ -47,16 +47,16 @@ of a file so the one below shows through, or set it for this run only.
 - **Both `.yaml` and `.yml` existing** is already an error; the page says
   so and writes neither.
 - Pull request worktrees: the settings files are those of the directory
-  goreview was started in, as today, not of the worktree.
+  grasp was started in, as today, not of the worktree.
 
 ## Affected areas
 - `config/`: the private layer in `Files` and `Load`; which layer each
   setting comes from; setting and removing a key in a file's node tree.
-- `cmd/goreview/`: the page, opened from the command line and a key,
+- `cmd/grasp/`: the page, opened from the command line and a key,
   shown in a modal over the window, 90% of its size (v10).
-- `cmd/goreview/settings.go`: the command line's settings rows also say
+- `cmd/grasp/settings.go`: the command line's settings rows also say
   where a value comes from, and offer "Open in the settings page".
-- `goreview.sample.yaml`, README.
+- `grasp.sample.yaml`, README.
 
 ## Phases
 - [x] **Phase 1 — Inspect**:

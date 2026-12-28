@@ -4,8 +4,8 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"github.com/wolfgarnet/goreview/diff"
-	"github.com/wolfgarnet/goreview/review"
+	"github.com/wolfgarnet/codegrasp/diff"
+	"github.com/wolfgarnet/codegrasp/review"
 )
 
 // ByteRange is bytes [Start, End) of a line.

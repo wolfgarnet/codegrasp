@@ -1,7 +1,7 @@
 // Package requests writes and reads change requests: what a reader of the
 // code wants changed, on which lines, in Markdown for an agent to carry
 // out. Each target keeps its lines' text and hash, so the agent, and
-// goreview, can tell whether the code is still as the reader saw it.
+// grasp, can tell whether the code is still as the reader saw it.
 package requests
 
 import (

@@ -1,6 +1,6 @@
-# goreview
+# codegrasp
 
-A desktop tool for reviewing code changes, made for reviewing AI-written code.
+Run as `grasp`. A desktop tool for reviewing code changes, made for reviewing AI-written code.
 It shows each changed file whole, folds the unchanged code around every
 change, and lets you check changes off one by one. Checks survive restarts and
 new commits, so after a fix only the changes that changed need another look.
@@ -27,18 +27,18 @@ pins a fork of [ebitenui](https://github.com/wolfgarnet/ebitenui) with a
 `replace` line.
 
 ```bash
-git clone git@github.com:wolfgarnet/goreview.git
-cd goreview
-go build -o goreview ./cmd/goreview
+git clone git@github.com:wolfgarnet/codegrasp.git
+cd codegrasp
+go build -o grasp ./cmd/grasp
 ```
 
 ## Use
 
 ```bash
-goreview -C ../some-repo                 # browse the repository
-goreview -C ../some-repo HEAD            # working tree vs HEAD, staged included
-goreview -C ../some-repo master...HEAD   # a branch
-goreview -C ../some-repo HEAD~3          # the last three commits
+grasp -C ../some-repo                 # browse the repository
+grasp -C ../some-repo HEAD            # working tree vs HEAD, staged included
+grasp -C ../some-repo master...HEAD   # a branch
+grasp -C ../some-repo HEAD~3          # the last three commits
 ```
 
 Arguments after the flags go to `git diff` unchanged; none means `HEAD`.
@@ -49,9 +49,9 @@ configuration's.
 ## Pull requests
 
 ```bash
-goreview -C ../some-repo pr 123      # a GitHub pull request
-goreview -C ../some-repo pr          # the current branch's pull request
-goreview -C ../some-repo pr -prune   # remove what closed pull requests left behind
+grasp -C ../some-repo pr 123      # a GitHub pull request
+grasp -C ../some-repo pr          # the current branch's pull request
+grasp -C ../some-repo pr -prune   # remove what closed pull requests left behind
 ```
 
 `pr` needs the [`gh`](https://cli.github.com) command, signed in, and a git
@@ -69,7 +69,7 @@ meanwhile lands when it is done; Escape cancels.
 `p` lists the open pull requests, those asking for your review first. Type to
 filter, ↑ ↓ to move, Enter to open one in place. Going back to one reopens the
 file you were on, and checks are kept by content, so nothing is lost by
-switching. When the branch has no pull request, `goreview pr` opens with the
+switching. When the branch has no pull request, `grasp pr` opens with the
 list.
 
 Review threads show under the lines they are on, with every comment, its
@@ -125,11 +125,11 @@ its lines shows it. Right-click a thread to
 reply to it (Enter sends) or resolve it. With `github.markViewed: true`, a
 file is marked viewed on GitHub when you check its last change, and unmarked
 when you uncheck one, but only while the whole pull request is on show in
-`goreview pr`: not with one commit picked, nor for a pull request
+`grasp pr`: not with one commit picked, nor for a pull request
 `github.detect` found. Nothing else is written to GitHub, and nothing at all
 without you asking.
 
-With `github.detect: true` in your configuration, `goreview HEAD` looks up
+With `github.detect: true` in your configuration, `grasp HEAD` looks up
 the current branch's pull request in the background and, when there is one,
 shows its line, description, threads and checks beside your local diff. It
 fetches nothing, and the diff stays the one you asked git for. Without `gh`,
@@ -141,28 +141,28 @@ author has pushed since, the commit picker offers "Since last review", the
 diff from that head to the new one.
 
 Go navigation and the AI agent work at the pull request's head: in your
-checkout when it is at that commit, otherwise in a worktree goreview keeps
+checkout when it is at that commit, otherwise in a worktree grasp keeps
 in `.git/goreview/pr/<n>/`. `pr -prune` removes the worktrees and refs of
 pull requests that are no longer open. A revision named `pr` is reached with
-`goreview -- pr`.
+`grasp -- pr`.
 
 ## Browse
 
-`goreview browse [revision]` opens the repository to read it, not to
+`grasp browse [revision]` opens the repository to read it, not to
 review: its files as a tree on the left, every folder folded, and
 a file whole on the right. A click on a folder folds or unfolds it, on a
 file shows it. Without a revision it shows the working tree, as on disk;
 with one, that commit's files. `Shift Shift` finds a file and shows it;
 `Alt+←` and `Alt+→` go between the files shown. Checks and the other
 review keys are off; Go navigation works in the working tree. Plain
-`goreview`, with no arguments, browses the working tree; set
+`grasp`, with no arguments, browses the working tree; set
 `display.start: review` to have it review the uncommitted changes instead.
 
 `B` switches between reviewing and browsing in the same window. From a
 review it browses what you review (the commit picked, the range's last
 commit, or the working tree when the review holds uncommitted changes), at
 the file and line on show; `B` again returns to the review as you left it.
-Started browsing (plain `goreview`, or `goreview browse`), `B` reviews the
+Started browsing (plain `grasp`, or `grasp browse`), `B` reviews the
 uncommitted changes.
 
 `L` shows the branch's history in place of the tree, newest first: hash,
@@ -246,7 +246,7 @@ where `requests.directory` says, in the repository, for an agent there.
 `R` with nothing selected lists them in place of the tree: open, done and
 dropped, each with its targets, marked *moved* or *changed* when the code
 no longer reads as it did. A click on one shows it under the code, to copy,
-mark done, drop or reopen; a click on a target goes to its code. goreview's
+mark done, drop or reopen; a click on a target goes to its code. grasp's
 own agents only read, so **Send to agent** runs an agent of your choosing,
 `requests.command` in your own settings, with the request on its standard
 input, in the repository: its edits are then yours to review.
@@ -294,9 +294,9 @@ note on the change" without a change in focus.
 | `i` | show or hide the pull request's description |
 | `d` | show or hide the discussion: the pull request's comments, reviews and every thread; click one to read it, a thread to go to its line |
 | `.` `,` | go to the next or previous unresolved thread, file by file and line by line |
-| `p` | list open pull requests and open one (in `goreview pr`) |
+| `p` | list open pull requests and open one (in `grasp pr`) |
 | `t` | open or close every thread and check message in the file |
-| `Ctrl+S` | send your notes to the pull request as a review (in `goreview pr`) |
+| `Ctrl+S` | send your notes to the pull request as a review (in `grasp pr`) |
 | `<` / `>` | review the previous / next commit of the range (see below) |
 | `B` | browse the repository at what you review, and back (see Browse) |
 | `/` or `Ctrl+F` | search this file: matches highlight as you type; Enter / Shift+Enter step through them |
@@ -345,7 +345,7 @@ that moves. When the change is reworked, or isn't in the range you're
 reviewing, its note shows at the top of its file, saying where it was ("on
 a.go:10-12, no longer in this diff"): click it to edit, empty it or
 right-click to delete. The export lists it with the change as it was, and
-the send panel among the notes not posted. (Only notes written since goreview
+the send panel among the notes not posted. (Only notes written since grasp
 started recording where notes are; older ones stay in the store, unshown.)
 
 To note other lines — unchanged code, removed lines, or a file opened by Go to
@@ -362,7 +362,7 @@ the AI is told about those lines. Ctrl+S sends them too (see below). Notes on
 files outside the review are listed at the end of the file list ("2 notes in
 other files"); click it to list them, and one of them to go there.
 
-`goreview -C ../some-repo -export [range]` prints the notes as Markdown
+`grasp -C ../some-repo -export [range]` prints the notes as Markdown
 without opening a window — each with its `path:lines`, the change as a diff,
 and the note — ready to paste to whoever wrote the code, or for a tool to read.
 
@@ -494,7 +494,7 @@ ai:
 `ai.agent`, `ai.command` and `ai.environment` decide what runs on your
 machine, so only your own files may set them: the user file, or the
 repository's private one. The repository's shared `.goreview.yaml` can be
-changed by any branch, and goreview refuses it when it sets them. For
+changed by any branch, and grasp refuses it when it sets them. For
 the same reason it can't turn on `github.markViewed`, which writes to
 GitHub in your name.
 
@@ -599,7 +599,7 @@ Three optional YAML files, each read when present, a later one winning over
 an earlier one, and all over the defaults. `.yml` works too; having both
 `.yaml` and `.yml` of one is an error. Unknown keys are errors, so a typo
 never silently does nothing; in the repository's shared file they are
-warnings instead, so a teammate's newer goreview doesn't stop yours.
+warnings instead, so a teammate's newer grasp doesn't stop yours.
 
 - `~/.config/goreview/config.yaml` — yours, for every repository.
 - `.goreview.yaml` in the reviewed repository's root — the project's, and
@@ -627,7 +627,7 @@ value is checked with all the files before anything is written, and is put
 to use at once.
 
 Every setting, with its default and what it does, is in
-[`goreview.sample.yaml`](goreview.sample.yaml). Copy the parts you want to
+[`grasp.sample.yaml`](grasp.sample.yaml). Copy the parts you want to
 change.
 
 `display.theme` colours the window: `dark`, the default, `light`,
@@ -659,7 +659,7 @@ To try a setting, tap `Shift` twice and type part of its key (`tabw` finds
 `display.tabWidth`; "settings" offers them all). Each shows its value, and
 what it does under the list. `Enter` flips a switch, offers a choice's
 values, or edits a number or text in the box; once set, the box closes and
-the change takes effect at once, until goreview exits. The font size and
+the change takes effect at once, until grasp exits. The font size and
 `github.detect` are read only at start: they show, but are set in a file.
 Lists and maps are edited on the settings page. `activity.people` is edited there
 with buttons: Add person, and for each person Add address; a click on a

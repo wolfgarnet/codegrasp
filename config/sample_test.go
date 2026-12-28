@@ -10,10 +10,10 @@ import (
 	"github.com/stretchr/testify/require"
 	"gopkg.in/yaml.v3"
 
-	"github.com/wolfgarnet/goreview/themes"
+	"github.com/wolfgarnet/codegrasp/themes"
 )
 
-const sample = "../goreview.sample"
+const sample = "../grasp.sample"
 
 // The sample lists every setting with its default, so it must load and
 // equal the defaults: a setting changed without the sample fails here.
@@ -51,7 +51,7 @@ func TestSampleHasEverySetting(t *testing.T) {
 				mapping, isMapping := node.(map[string]any)
 				require.True(t, isMapping, "%s is not a section in the sample", key)
 				value, found := mapping[part]
-				require.True(t, found, "%s is missing from goreview.sample.yaml", key)
+				require.True(t, found, "%s is missing from grasp.sample.yaml", key)
 				node = value
 			}
 		})

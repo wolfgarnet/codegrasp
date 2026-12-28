@@ -1,6 +1,6 @@
 # The built binary.
-/goreview
-/goreview.exe
+/grasp
+/grasp.exe
 /dist/
 
 # Local workspace pointing at sibling checkouts (e.g. ../ebitenui).

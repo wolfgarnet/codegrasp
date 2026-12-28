@@ -29,7 +29,7 @@ lines; the rest is never read.
 - A review's message and a thread's comments are Markdown, shown with the
   `markdown` package as the description is.
 - The panel lives under the code, like the description, references and
-  send panels. It is open in `goreview pr` and when a branch's pull request
+  send panels. It is open in `grasp pr` and when a branch's pull request
   is detected (`github.detect`).
 - A thread outside the review can still be jumped to: navigation opens its
   file at the pull request's head, as Go to definition does.
@@ -37,7 +37,7 @@ lines; the rest is never read.
 ## Affected areas
 - `github/discussion.go`: the query, `Discussion.Comments`,
   `Discussion.Reviews`, counts.
-- `cmd/goreview/`: the panel, its key, jumping to a thread, the header
+- `cmd/grasp/`: the panel, its key, jumping to a thread, the header
   counts.
 - `README.md`.
 
@@ -102,7 +102,7 @@ lines; the rest is never read.
 - `github.Discussion` gains `Comments`, `Reviews` (`PostedReview`) and
   `Totals`; `Comment` gains `Bot` and `URL`, `Thread` `OriginalLine`.
   Pending reviews, and comment-only reviews with no message, are left out.
-- `cmd/goreview/discussionpanel.go`: the panel (title, a 140-pixel list,
+- `cmd/grasp/discussionpanel.go`: the panel (title, a 140-pixel list,
   the detail as Markdown), `d` through `CodeView.OnDiscussion`, Escape
   closes it. It refills when the discussion is read again.
 - Selecting a thread goes to it: `CodeView.ShowReviewIndex` on its placed
@@ -169,7 +169,7 @@ lines; the rest is never read.
 ### Built (phase 4)
 - `github.Check` gains `App`, `Workflow`, `Title`, `Summary`, `Text`,
   `Started` and `Completed`; a status's description is its `Summary`.
-- `cmd/goreview/checks.go`: checks follow the discussion in the list, so
+- `cmd/grasp/checks.go`: checks follow the discussion in the list, so
   threads stay on top; failing, then running or waiting, then passed, then
   skipped:
   - `× test · GitHub Actions / CI · failed after 3 m`

@@ -74,7 +74,7 @@ func TestSetRefusesAgentSettingsInTheSharedFile(t *testing.T) {
 	assert.Equal(t, []string{"llm"}, loaded.AI.Command)
 }
 
-// A teammate's newer goreview may write a setting this one doesn't know:
+// A teammate's newer grasp may write a setting this one doesn't know:
 // in the shared file that's a warning, and the rest still loads. In the
 // reviewer's own files it stays an error, as a typo there is theirs to fix.
 func TestSharedFileWarnsOfUnknownKeys(t *testing.T) {

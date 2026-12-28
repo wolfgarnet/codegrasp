@@ -46,7 +46,7 @@ type Calls struct {
 func (index *Index) Calls(ctx context.Context) (calls *Calls, err error) {
 	defer func() {
 		// SSA asserts what type checking should have ruled out; a module
-		// it trips on has no calls rather than no goreview.
+		// it trips on has no calls rather than no grasp.
 		if recovered := recover(); recovered != nil {
 			calls, err = nil, fmt.Errorf("building the call graph: %v", recovered) //nolint:errorlint // a panic, not an error
 		}

@@ -3,7 +3,7 @@ package groups
 import (
 	"path"
 
-	"github.com/wolfgarnet/goreview/review"
+	"github.com/wolfgarnet/codegrasp/review"
 )
 
 // Change is a change of the review a group holds.

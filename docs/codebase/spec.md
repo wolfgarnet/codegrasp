@@ -3,7 +3,7 @@
 Status: **all phases done**.
 
 ## Goal
-goreview becomes a tool for reading a repository first and reviewing a
+grasp becomes a tool for reading a repository first and reviewing a
 change second. Its code can be browsed, searched and asked about. Logic
 can be found by package, type, function or a mark the reader put on it.
 The tool shows how functions connect, where code is used, and why it is
@@ -17,13 +17,13 @@ Other languages get the tree, text search, history, highlighting and
 questions, as they do now.
 
 ## Non-goals
-- Editing code or applying a change request. goreview writes the
+- Editing code or applying a change request. grasp writes the
   request; an agent or a person carries it out.
 - Structure for languages other than Go. A later spec may add language
   servers.
 - All of Mermaid. Flowcharts first; see open questions.
 - A semantic or embedding index. Questions go to the agent, with the
-  context goreview picks.
+  context grasp picks.
 - Indexing past revisions. Structure is for the working tree, as
   navigation is now. At another revision it is off and says so.
 - Sharing notes, marks or answers with a team. They stay in
@@ -43,14 +43,14 @@ questions, as they do now.
   docs. Phase 3 widens what goes into the prompt and keeps the answers.
 - The graph widget and block Markdown are framework work. They go in
   pixframe with a spec of their own there, confirmed with that repo's
-  phases, before goreview's phases 5 and 6 use them.
+  phases, before grasp's phases 5 and 6 use them.
 - Large modules: the call graph is built in the background on first
   need, and the view says "reading…" until it is ready. It is never
-  built when goreview starts.
+  built when grasp starts.
 - No network beyond the agent and `gh`, as now.
 
 ## Affected areas
-- `cmd/goreview/`: browse as the home, the left pane's new views
+- `cmd/grasp/`: browse as the home, the left pane's new views
   (outline, marks, requests), the answer panel, the graph view.
 - `navigate/`: outline per package and file, implementations, call
   graph, callers and callees.
@@ -67,9 +67,9 @@ questions, as they do now.
 ## Phases
 
 ### Phase 1: the repository first, with notes and marks
-- `goreview browse` keeps its current behaviour. A setting,
+- `grasp browse` keeps its current behaviour. A setting,
   `start: browse | review` (default `review`), says what plain
-  `goreview` opens with no diff arguments. See open questions.
+  `grasp` opens with no diff arguments. See open questions.
 - Notes on any file browsed, not only in a review. They are written as
   range notes are (select lines, note) and kept in the store, found
   again by their text and their symbol after the code moves, or listed
@@ -131,7 +131,7 @@ questions, as they do now.
   done or dropped. A click shows one; its targets go to the code. A
   target whose text no longer matches is marked changed.
 - A request can be copied whole or sent to an agent profile with
-  `ask/`'s runner (the agent edits files; goreview does not).
+  `ask/`'s runner (the agent edits files; grasp does not).
 - Tests: the Markdown written for one and several targets; reading it
   back; targets marked changed; sending to a fake shell agent.
 
@@ -167,7 +167,7 @@ questions, as they do now.
 
 ## Built (phase 1)
 - `display.start: review | browse` (default `review`): what plain
-  `goreview` opens with no arguments. In the sample and the settings
+  `grasp` opens with no arguments. In the sample and the settings
   page's choices.
 - `review.RangeNote` gains `Symbol` (the Go declaration the lines were
   in: `Name` or `Type.Method`) and `Revision` (the commit browsed, ""
@@ -192,7 +192,7 @@ questions, as they do now.
   while browsing is never tied to a pull request.
 - Files browsed and opened by navigation place the notes with the
   symbol finder, and again after any note changes.
-- `M` (`cmd/goreview/marks.go`) puts the marks list in the left pane:
+- `M` (`cmd/grasp/marks.go`) puts the marks list in the left pane:
   each tag with its count, then its notes as `path:line  gist`, tags by
   name, the untagged notes last under "Notes". The gist is the note's
   first line without tags, else its declaration, else its first line of
@@ -233,7 +233,7 @@ questions, as they do now.
   through an interface is also a call of the interface's method.
   `Callers` gives call sites, `Callees` the declarations called, by
   name. Cancelled by context; a panic in SSA is an error, not a crash.
-  On goreview itself: 1–1.7 s after the 2–5 s load. CHA was not needed.
+  On grasp itself: 1–1.7 s after the 2–5 s load. CHA was not needed.
 - `navigate.Index.Implementations`: for an interface, the module's
   types implementing it (by value or pointer); for another type, the
   module's non-empty interfaces it implements; for a method, those
@@ -364,7 +364,7 @@ Differed from the plan:
   "" is `.git/goreview/requests`) and `requests.command`.
 
 Differed from the plan:
-- Sending: goreview's agent profiles are read-only by design (they may
+- Sending: grasp's agent profiles are read-only by design (they may
   run on a stranger's code), so a request is not sent to them. **Send
   to agent** runs `requests.command`, the reader's own command, with
   the request on standard input in the repository's top folder, and
@@ -402,7 +402,7 @@ Differed from the plan:
 - `codeview`: `G`, `I`, `T` while browsing call `OnGraph`.
   `FocusLine()` is the line a key is about: under the mouse, else the
   line last gone to, else the marked line, else the top line.
-- `cmd/goreview/graphs.go`: the graph page, over the window like the
+- `cmd/grasp/graphs.go`: the graph page, over the window like the
   activity.
   - `G`: the calls of the function at the focus line, depth 2, at most
     60 functions, coloured by package; other packages' functions say
@@ -474,10 +474,10 @@ Differed from the plan:
 Differed from the plan:
 - Rendered in a review too, at the user's wish; the plan had browse
   only.
-- pixframe gained `Document.Style`, so the documents use goreview's
+- pixframe gained `Document.Style`, so the documents use grasp's
   colours, and a Mermaid fence not yet closed shows as code, so a
   diagram arriving doesn't show as broken (pixframe `1a1a829`).
-- Links to the web aren't opened: goreview opens no browser.
+- Links to the web aren't opened: grasp opens no browser.
 
 ## Design notes
 
@@ -547,7 +547,7 @@ Layered: break cycles by reversing back edges, assign layers by longest
 path, order nodes within layers by the barycentre of their neighbours
 (a few sweeps), then place coordinates. Good enough for call graphs of
 tens of nodes and for hand-written flowcharts. The widget takes nodes
-and edges; goreview and the Mermaid parser only build them.
+and edges; grasp and the Mermaid parser only build them.
 
 ## Open questions
 - Do change requests go in `.git/goreview/` by default, or in the

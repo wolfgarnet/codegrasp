@@ -11,8 +11,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/wolfgarnet/goreview/syntax"
-	"github.com/wolfgarnet/goreview/themes"
+	"github.com/wolfgarnet/codegrasp/syntax"
+	"github.com/wolfgarnet/codegrasp/themes"
 )
 
 const dusk = `

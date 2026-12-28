@@ -9,7 +9,7 @@ import (
 )
 
 // HeadRef and BaseRef are where a pull request's commits are fetched to.
-// Refs of goreview's own leave the reviewer's branches alone and keep the
+// Refs of grasp's own leave the reviewer's branches alone and keep the
 // commits from being collected.
 func HeadRef(number int) string { return fmt.Sprintf("refs/goreview/pr/%d/head", number) }
 

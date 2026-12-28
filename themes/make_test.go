@@ -9,7 +9,7 @@ import (
 
 	"github.com/wolfgarnet/pixframe/look"
 
-	"github.com/wolfgarnet/goreview/syntax"
+	"github.com/wolfgarnet/codegrasp/syntax"
 )
 
 func TestMakeInOrder(t *testing.T) {

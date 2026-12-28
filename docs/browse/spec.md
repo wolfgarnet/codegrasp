@@ -3,24 +3,24 @@
 Status: **phase 3 built**, waiting for confirmation. All phases built.
 
 ## Goal
-goreview opens a repository to read it, not only to review a change:
-`goreview browse` shows the repository's files as a tree, any file whole,
+grasp opens a repository to read it, not only to review a change:
+`grasp browse` shows the repository's files as a tree, any file whole,
 the history of the branch or of one file or folder, and who last changed
 each line. From any line or commit, one click goes to the change that
-made it, shown as goreview shows a change for review.
+made it, shown as grasp shows a change for review.
 
 ## Non-goals
 - Reviewing in browse mode. No checks, no notes, no groups, no export:
   a commit opened from history is shown, not reviewed. To review it,
-  goreview says the command (`goreview <hash>^!`).
+  grasp says the command (`grasp <hash>^!`).
 - Branches and tags as a list, ahead and behind (option 4). Later, if
   wanted.
 - Editing, staging, committing, checking out. Browse reads.
 - Graphs of branches and merges. History is a list, newest first.
-- Hosts. Pull requests stay in `goreview pr`.
+- Hosts. Pull requests stay in `grasp pr`.
 
 ## Assumptions & constraints
-- Started as `goreview browse [revision]`, beside `goreview pr`, or
+- Started as `grasp browse [revision]`, beside `grasp pr`, or
   from a review with `B`, which switches between the two in the same
   window (see phase 1). Without
   a revision it shows the working tree, so uncommitted files show as they
@@ -40,7 +40,7 @@ made it, shown as goreview shows a change for review.
 ## Phases
 
 ### Phase 1: the tree and files
-- `goreview browse [revision]`: the window opens with the repository's
+- `grasp browse [revision]`: the window opens with the repository's
   files as a tree in the left pane, folders folded except the first
   level; the title says the repository and revision.
 - Enter or a click on a folder folds or unfolds it; on a file shows it
@@ -51,9 +51,9 @@ made it, shown as goreview shows a change for review.
 - `B` switches between review and browse inside the app. From a review
   it browses the revision reviewed (the working tree for uncommitted
   changes, the range's last commit otherwise, the pull request's head in
-  `goreview pr`), at the file and line on show. `B` in browse returns to
+  `grasp pr`), at the file and line on show. `B` in browse returns to
   the review as it was left: checks, place and picked commit kept. Opened
-  as `goreview browse`, `B` reviews the uncommitted changes.
+  as `grasp browse`, `B` reviews the uncommitted changes.
 - Keys of review (check, note, groups, export) are off in browse mode;
   help lists browse's own keys. The title and the left pane's heading
   say which mode is on.
@@ -95,9 +95,9 @@ made it, shown as goreview shows a change for review.
   tree's tracked and untracked, ignored and deleted left out), `Read`
   (`git show <rev>:<path>`, or the file on disk), `Resolve`, and `Tree`:
   rows of folders then files by name, case aside; a folder holding only
-  one folder is one line (`cmd/goreview`); every folder starts folded,
+  one folder is one line (`cmd/grasp`); every folder starts folded,
   so a large repository opens as its top level; `Toggle`, `Reveal`.
-- `cmd/goreview/browse.go`: the browser. `goreview browse [revision]`
+- `cmd/grasp/browse.go`: the browser. `grasp browse [revision]`
   starts in it, over a review of the uncommitted changes. `B` (the code
   view's `OnBrowse`, working with no file on show too) switches: the left
   pane gets a heading ("Browsing <rev> · B: review") and the tree in
@@ -133,7 +133,7 @@ made it, shown as goreview shows a change for review.
     `Shift Shift` finds files.
   - The command line lists the files tracked in the working tree, also
     when browsing a commit; one not in that commit says it can't open.
-  - In `goreview pr`, `B` browses the pull request's head commit, so Go
+  - In `grasp pr`, `B` browses the pull request's head commit, so Go
     navigation is off there although the worktree is at that commit.
   - The tree is read when `B` is pressed, not in the background.
   - A bug found on the way: a list tells of a selection the code made a
@@ -147,7 +147,7 @@ made it, shown as goreview shows a change for review.
   the branch or one path (`--follow` for a file), a page at a time
   (`--skip`, `--max-count`), each commit with hash, author, time,
   subject, body and whether it is a first commit.
-- `cmd/goreview/history.go`: `L` puts the branch's history in the left
+- `cmd/grasp/history.go`: `L` puts the branch's history in the left
   pane in place of the tree; `F` that of the file or folder picked in
   the tree (else the file on show). `L` again, `F` on the same path, or
   Escape puts the tree back as it was. Lines: hash, day, author (cut to
@@ -196,7 +196,7 @@ made it, shown as goreview shows a change for review.
   moves right of it. Hovering a run tells the host once
   (`OnMarginHover`) and colours it; a click on it (`OnMarginClick`) is
   its own, with the line's number.
-- `cmd/goreview/blame.go`: `b` turns blame on for the files browsed: the
+- `cmd/grasp/blame.go`: `b` turns blame on for the files browsed: the
   file on show's blame is read in the background, once per file and
   revision, and shown beside it; it follows from file to file while on,
   and hides over a commit's change and in the review. Runs say hash,
@@ -231,7 +231,7 @@ made it, shown as goreview shows a change for review.
   package grouping already draws headings; folding adds and removes rows
   (a hidden widget still takes space in a grid).
 - A commit shown from history loads through the same loader as
-  `goreview <hash>^!`, into a read-only review: no checks are kept for
+  `grasp <hash>^!`, into a read-only review: no checks are kept for
   it in `.git/goreview/`.
 - Blame is read once per file and revision, on first `b`, in the
   background; the margin shows "reading…" meanwhile.
@@ -242,7 +242,7 @@ made it, shown as goreview shows a change for review.
   scroll the code sideways and stay on).
 
 ## Decisions
-- 2026-12-19: browse is a mode (`goreview browse`), not a panel in the
+- 2026-12-19: browse is a mode (`grasp browse`), not a panel in the
   review. Parts 1 (tree), 2 (history) and 3 (blame, a file's history);
   not 4 (branches and tags).
 - 2026-12-19: browse is also reached from inside the app: `B` switches

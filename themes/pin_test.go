@@ -14,7 +14,7 @@ import (
 
 	"github.com/wolfgarnet/pixframe/look"
 
-	"github.com/wolfgarnet/goreview/syntax"
+	"github.com/wolfgarnet/codegrasp/syntax"
 )
 
 // update writes the pinned file from the themes as they are, instead of
@@ -64,7 +64,7 @@ func pinTheme(theme Theme, names []string) pinnedTheme {
 }
 
 // roleDefaults are the framework's roles, added by the move, and the
-// colour each follows in goreview.
+// colour each follows in grasp.
 var pinnedRoles = map[string]string{
 	"matchText":         "note",
 	"notice":            "fresh",

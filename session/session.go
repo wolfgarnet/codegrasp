@@ -6,9 +6,9 @@ package session
 import (
 	"fmt"
 
-	"github.com/wolfgarnet/goreview/diff"
-	"github.com/wolfgarnet/goreview/review"
-	"github.com/wolfgarnet/goreview/scope"
+	"github.com/wolfgarnet/codegrasp/diff"
+	"github.com/wolfgarnet/codegrasp/review"
+	"github.com/wolfgarnet/codegrasp/scope"
 )
 
 // Loader knows what to load and how.

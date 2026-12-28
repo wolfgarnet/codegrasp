@@ -9,8 +9,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/wolfgarnet/goreview/diff"
-	"github.com/wolfgarnet/goreview/review"
+	"github.com/wolfgarnet/codegrasp/diff"
+	"github.com/wolfgarnet/codegrasp/review"
 )
 
 // sample is three files: two changes in a.go, one in lib/b.go, one in

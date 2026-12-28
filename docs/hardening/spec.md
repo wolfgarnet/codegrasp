@@ -1,17 +1,17 @@
 # Hardening — Living Spec
 
 ## Goal
-Make goreview safe to point at code written by others, and trustworthy
+Make grasp safe to point at code written by others, and trustworthy
 when it writes to GitHub or to its own files. A review of the whole tool
 found that content in the repository, or in a pull request, can make
-goreview run commands, that GitHub can be told more than the reviewer
+grasp run commands, that GitHub can be told more than the reviewer
 meant, and that checks and notes can be lost. This spec fixes those
 findings, phase by phase.
 
 ## Non-goals
 - New features. Every phase keeps behaviour as it is, except where the
   behaviour is the finding.
-- Sandboxing agents goreview doesn't know. A custom `ai.command` is the
+- Sandboxing agents grasp doesn't know. A custom `ai.command` is the
   reviewer's own program, run as they configured it.
 - Splitting the `app` type or the large files. That is worth doing, but
   it's a refactor of its own.
@@ -50,7 +50,7 @@ findings, phase by phase.
      numbers them.
 3. **Checks, notes and answers stay intact.**
    - The checks file is locked while it is read and written, and every
-     write merges with what is on disk, so two goreview windows don't
+     write merges with what is on disk, so two grasp windows don't
      overwrite each other.
    - Two changes in one file that read the same get identities of their
      own.
@@ -60,7 +60,7 @@ findings, phase by phase.
      worktree isn't moved while an agent is reading it.
    - A setting the shared file has but this build doesn't know is a
      warning, not a reason to exit.
-   - All of goreview's files are written through one atomic-write helper.
+   - All of grasp's files are written through one atomic-write helper.
 4. **Cleanup.**
    - The `github` package doc says what it writes.
    - Error wrapping follows CLAUDE.md (`errors.As`, `%w`).
@@ -84,7 +84,7 @@ findings, phase by phase.
     waits for their events to close, at most two seconds. `main` calls it
     once `RunGame` returns, so it covers Escape, the quit command and the
     window's close button alike.
-  - README and `goreview.sample.yaml` say which file may set what.
+  - README and `grasp.sample.yaml` say which file may set what.
 - **Phase 2:**
   - The send panel sets the kind to comment on every open. `sendPanel.armed`
     holds the message a verdict was asked to send with. Enter again with
@@ -147,7 +147,7 @@ findings, phase by phase.
 
 - **Loose ends:**
   - The shared file may not turn on `github.markViewed`: a branch could
-    otherwise make every reviewer's goreview write viewed marks to GitHub.
+    otherwise make every reviewer's grasp write viewed marks to GitHub.
     Turning it off there is still allowed.
   - When a push moves the pull request's worktree while an agent reads it,
     the move, and the index with it, waits for the agent. The status line

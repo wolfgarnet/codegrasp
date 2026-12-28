@@ -4,8 +4,8 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/wolfgarnet/goreview/diff"
-	"github.com/wolfgarnet/goreview/review"
+	"github.com/wolfgarnet/codegrasp/diff"
+	"github.com/wolfgarnet/codegrasp/review"
 )
 
 // Mechanics tells whether a change is mechanical, without an agent: it

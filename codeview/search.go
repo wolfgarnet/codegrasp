@@ -5,7 +5,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"github.com/wolfgarnet/goreview/diff"
+	"github.com/wolfgarnet/codegrasp/diff"
 )
 
 // Match is one hit of a search: bytes [Start, End) of the file's line Line.

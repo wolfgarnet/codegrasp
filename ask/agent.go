@@ -48,7 +48,7 @@ type Agent struct {
 	// the answer.
 	NewParser func() Parser
 	// Environment are variables set for the agent, "NAME=value", besides
-	// goreview's own.
+	// grasp's own.
 	Environment []string
 }
 

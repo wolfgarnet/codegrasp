@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/wolfgarnet/goreview/diff"
+	"github.com/wolfgarnet/codegrasp/diff"
 )
 
 // Sides a range note can be on.
@@ -75,7 +75,7 @@ func (placed PlacedNote) Lost() bool { return placed.First < 0 }
 // the same lines are two notes.
 func NewRangeNoteID() string {
 	bytes := make([]byte, 8)
-	_, _ = rand.Read(bytes) // never fails on the platforms goreview runs on
+	_, _ = rand.Read(bytes) // never fails on the platforms grasp runs on
 	return hex.EncodeToString(bytes)
 }
 

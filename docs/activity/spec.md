@@ -3,7 +3,7 @@
 Status: **phase 4 built**, waiting for confirmation. All phases built.
 
 ## Goal
-A technical lead opens goreview on a repository and sees, over time, what
+A technical lead opens grasp on a repository and sees, over time, what
 the team has done: who committed, how much changed, which pull requests
 were opened, merged and reviewed, and by whom. A chart over time, split by
 person, gives the shape at a glance; a table per person gives the totals;
@@ -25,7 +25,7 @@ review.
   `Period` (week, month), series folded past eight into "Other", hover
   tooltips, a legend that hides series, `t` for the numbers as a table,
   links on points that open a detail. pixframe's charts spec lists
-  "charts in goreview" as a non-goal; that changes with this work, and its
+  "charts in grasp" as a non-goal; that changes with this work, and its
   spec is to be updated to say so.
 - Commits from `git log` in the repository under review, read with
   `.mailmap` applied (`%aN`, `%aE`), so one person with two addresses is
@@ -70,13 +70,13 @@ Per person, per period:
 4. **Who did what.** A click on a bar (or Enter on it) opens a detail:
    the person, the period, their commits (subject, lines) and pull
    requests (title, state). A commit's link opens it for review in
-   goreview (`<commit>^!`), as the commit picker does; a pull request's
+   grasp (`<commit>^!`), as the commit picker does; a pull request's
    opens it as `p` does. A row of the table filters the chart to that
    person.
 
 ## Built (phase 1)
 - pixframe bumped to `b1d6dc8` (the week period, periods matched by
-  calendar day). Its ebitenui fork moved on, so goreview's `replace`
+  calendar day). Its ebitenui fork moved on, so grasp's `replace`
   follows it to `c36f4c412080`.
 - `activity/read.go`: `Read` runs one `git log --no-merges
   --use-mailmap --numstat -z -M` over a revision (HEAD by default),
@@ -95,11 +95,11 @@ Per person, per period:
   `.gitattributes`, lock files and the `generated` patterns, the rules
   the review uses, without the first-lines markers, which need each
   file's content.
-- On goreview's own history: 153 commits over 12 weeks read and summed
+- On grasp's own history: 153 commits over 12 weeks read and summed
   in under half a second.
 
 ## Built (phase 2)
-- `cmd/goreview/activity.go`: the Activity modal over the window. `A`
+- `cmd/grasp/activity.go`: the Activity modal over the window. `A`
   opens and closes it, and the command line lists it as "Activity: who
   did what, over time"; the help page has an Activity section.
 - At the top, two switches: the measure (Commits, Lines, Files, Active
@@ -148,7 +148,7 @@ Per person, per period:
   pull request still count.
 
 ## Built (phase 4)
-- `cmd/goreview/activitydetail.go`: each person's bar in a period links
+- `cmd/grasp/activitydetail.go`: each person's bar in a period links
   to a detail over the activity (a click, or Enter on a bar picked by
   keys): their address and totals that period, then their commits
   (day, subject, lines, files), the pull requests they opened or had
@@ -156,11 +156,11 @@ Per person, per period:
   counted.
 - A commit's link reviews it in place of what is on show
   (`<hash>^!`), the activity and details closed. The first commit,
-  having nothing before it, says so instead. In `goreview pr` the
-  session is the pull request's, so it says to run `goreview
+  having nothing before it, says so instead. In `grasp pr` the
+  session is the pull request's, so it says to run `grasp
   <hash>^!`.
-- A pull request's link opens it as the pull list does, in `goreview
-  pr`; elsewhere it says to run `goreview pr <number>`.
+- A pull request's link opens it as the pull list does, in `grasp
+  pr`; elsewhere it says to run `grasp pr <number>`.
 - A click on a person's line shows only their series in the chart;
   again, or on the heading, everyone's.
 - Asked for along the way: **`activity.people`**, a setting that makes

@@ -1,10 +1,10 @@
-// Package goreview holds what the tool takes from the repository's root:
+// Package grasp holds what the tool takes from the repository's root:
 // the sample settings, whose comments describe each setting.
-package goreview
+package codegrasp
 
 import _ "embed"
 
-// Sample is goreview.sample.yaml: every setting, its default and a comment.
+// Sample is grasp.sample.yaml: every setting, its default and a comment.
 //
-//go:embed goreview.sample.yaml
+//go:embed grasp.sample.yaml
 var Sample []byte

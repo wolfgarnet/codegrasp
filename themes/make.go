@@ -8,7 +8,7 @@ import (
 
 	"github.com/wolfgarnet/pixframe/look"
 
-	"github.com/wolfgarnet/goreview/syntax"
+	"github.com/wolfgarnet/codegrasp/syntax"
 )
 
 // GroupsName is the name of the group colours in the settings files: a
@@ -34,7 +34,7 @@ type Source struct {
 }
 
 // Make is base with source laid over it, as look.Make makes the colours,
-// with goreview's own: the code's colours from their map, the groups'
+// with grasp's own: the code's colours from their map, the groups'
 // list, styles and fade. base itself is left as it is. Errors start with
 // the section and name, as colours.accent.
 func Make(base Theme, source Source) (Theme, error) {
@@ -71,7 +71,7 @@ func Make(base Theme, source Source) (Theme, error) {
 	}
 	made, evaluate, err := look.Make(base, look.Source{Palette: source.Palette, Colours: colours, Effect: source.Effect})
 	if errors.Is(err, look.ErrNoSuchColour) {
-		return Theme{}, fmt.Errorf("%w; goreview.sample.yaml lists them", err)
+		return Theme{}, fmt.Errorf("%w; grasp.sample.yaml lists them", err)
 	}
 	if err != nil {
 		return Theme{}, err

@@ -12,9 +12,9 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/wolfgarnet/goreview/diff"
-	"github.com/wolfgarnet/goreview/review"
-	"github.com/wolfgarnet/goreview/syntax"
+	"github.com/wolfgarnet/codegrasp/diff"
+	"github.com/wolfgarnet/codegrasp/review"
+	"github.com/wolfgarnet/codegrasp/syntax"
 )
 
 // Kind names a way of finding code units.

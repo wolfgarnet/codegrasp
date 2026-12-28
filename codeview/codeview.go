@@ -23,11 +23,11 @@ import (
 	"github.com/wolfgarnet/pixframe/look"
 	"github.com/wolfgarnet/pixframe/notice"
 
-	"github.com/wolfgarnet/goreview/diff"
-	"github.com/wolfgarnet/goreview/export"
-	"github.com/wolfgarnet/goreview/review"
-	"github.com/wolfgarnet/goreview/syntax"
-	"github.com/wolfgarnet/goreview/themes"
+	"github.com/wolfgarnet/codegrasp/diff"
+	"github.com/wolfgarnet/codegrasp/export"
+	"github.com/wolfgarnet/codegrasp/review"
+	"github.com/wolfgarnet/codegrasp/syntax"
+	"github.com/wolfgarnet/codegrasp/themes"
 )
 
 // CodeView shows the files of a review one at a time.
@@ -1241,7 +1241,7 @@ func (view *CodeView) handleAskKey() {
 
 // handlePullListKey lists pull requests when p comes up, for the reason
 // handleNoteKey gives: the list's filter takes the keys. It works with no
-// file on show, as when goreview pr starts with no pull request.
+// file on show, as when grasp pr starts with no pull request.
 func (view *CodeView) handlePullListKey() {
 	if view.pullListKey.update('p', !view.Suspended) && !view.Suspended && view.OnPullList != nil {
 		view.OnPullList()

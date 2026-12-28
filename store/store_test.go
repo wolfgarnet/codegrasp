@@ -12,7 +12,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/wolfgarnet/goreview/review"
+	"github.com/wolfgarnet/codegrasp/review"
 )
 
 func TestRoundTrip(t *testing.T) {
@@ -168,7 +168,7 @@ func TestNoteRecords(t *testing.T) {
 	assert.Equal(t, map[string]review.NoteRecord{"aaa": record}, reopened.NoteRecords(), "a zero record forgets")
 }
 
-// Two goreview windows share one file, as worktrees of a clone do: each
+// Two grasp windows share one file, as worktrees of a clone do: each
 // write keeps what the other wrote, even at the same moment.
 func TestTwoStoresKeepEachOthersWrites(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "goreview", "checks.json")
@@ -184,7 +184,7 @@ func TestTwoStoresKeepEachOthersWrites(t *testing.T) {
 	assert.True(t, first.Reviewed("c"), "the other's check, read back on writing")
 
 	var group sync.WaitGroup
-	// A store belongs to one goroutine, as it does in goreview; several at
+	// A store belongs to one goroutine, as it does in grasp; several at
 	// once are several windows.
 	for index := range 20 {
 		group.Add(1)

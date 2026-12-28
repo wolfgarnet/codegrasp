@@ -6,7 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/wolfgarnet/goreview/diff"
+	"github.com/wolfgarnet/codegrasp/diff"
 )
 
 // rangeFile is old "a b c d" becoming "a x b c": d removed, x added.

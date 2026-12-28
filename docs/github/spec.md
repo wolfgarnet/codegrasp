@@ -1,12 +1,12 @@
 # GitHub pull requests — Living Spec
 
 ## Goal
-Review a GitHub pull request with everything goreview already does for a
+Review a GitHub pull request with everything grasp already does for a
 local diff: whole files, folds by code unit, checks that survive new
 pushes, notes, the commit picker, code navigation and Ask AI.
-`goreview pr <number>` fetches the pull request's commits, shows what it is
+`grasp pr <number>` fetches the pull request's commits, shows what it is
 about, and reloads when the author pushes. In a checkout of a branch with a
-pull request, `goreview pr` finds it without a number. Later phases show what is already
+pull request, `grasp pr` finds it without a number. Later phases show what is already
 on GitHub (review threads, CI results) beside the code. Phase 4 writes
 back: notes as a review, replies, resolving, viewed files.
 
@@ -25,9 +25,9 @@ back: notes as a review, replies, resolving, viewed files.
   working tree.
 
 ## Assumptions & constraints
-- `gh` is installed and signed in. Without it, `goreview pr` stops with a
+- `gh` is installed and signed in. Without it, `grasp pr` stops with a
   message saying what to run (`gh auth login`). Nothing else changes.
-- goreview runs inside a clone of the pull request's base repository, or a
+- grasp runs inside a clone of the pull request's base repository, or a
   fork with a remote pointing at it. `gh` resolves the repository the same
   way it does for `gh pr view`.
 - Loading speed stays as it is: the fetch happens before the diff, and a
@@ -37,15 +37,15 @@ back: notes as a review, replies, resolving, viewed files.
 - `github/` (new): runs `gh`, parses its JSON, fetches the refs.
 - `session/`: a pull request becomes a source of diff arguments, so
   `Loader` and `Commits` work on it unchanged.
-- `cmd/goreview/`: the `pr` command, header, description panel and reload.
+- `cmd/grasp/`: the `pr` command, header, description panel and reload.
 - `store/`: what each pull request was last reviewed at (phase 2).
 - `codeview/`: review threads and annotations as rows (phase 3).
 - `ask/`: the description and threads in the prompt (phase 3).
 
 ## Phases
-- [x] **Phase 1 — Open a pull request**: `goreview pr <number|url>` reads
+- [x] **Phase 1 — Open a pull request**: `grasp pr <number|url>` reads
   the pull request through `gh`, fetches its head and base into
-  `refs/goreview/`, and reviews `base...head`. `goreview pr` alone opens
+  `refs/goreview/`, and reviews `base...head`. `grasp pr` alone opens
   the current branch's pull request. A header shows number,
   title, author, branches and state; a key opens the description. `r`
   fetches again. The commit picker, checks, notes and export work as for
@@ -55,14 +55,14 @@ back: notes as a review, replies, resolving, viewed files.
   lists open pull requests, those waiting for your review first, and opens
   the one picked in place: review, header, description, worktree and
   commit picker follow it, and returning to one reopens the file you were
-  on. The list also shows at startup when `goreview pr` finds no pull
+  on. The list also shows at startup when `grasp pr` finds no pull
   request for the branch. Each pull request remembers the head it was last
   reviewed at, and the commit picker gets "since last review" as a range.
 - [x] **Phase 3 — What is already on GitHub**: review threads shown
   read-only under the lines they are on, with author, replies and
   resolved state; CI results in the header, and check annotations on their
   lines. Ask AI gets the description and the threads. With
-  `github.detect`, a plain `goreview` looks up the branch's pull request
+  `github.detect`, a plain `grasp` looks up the branch's pull request
   in the background and shows its header, threads and CI beside the local
   diff.
 - [x] **Phase 4 — Write back**: Ctrl+S opens a panel listing the notes
@@ -76,11 +76,11 @@ back: notes as a review, replies, resolving, viewed files.
 ## Design notes
 
 ### Command
-- `goreview [-C dir] pr [number|url|branch]`, the forms `gh pr view`
+- `grasp [-C dir] pr [number|url|branch]`, the forms `gh pr view`
   takes. With none, `gh pr view` finds the pull request of the current
   branch, by its upstream or its name. If there is none, phase 1 stops
   with a message and phase 2 opens the picker. Without `pr` the arguments still go to git diff, as now. A
-  revision named `pr` would be shadowed; `goreview -- pr` reaches it.
+  revision named `pr` would be shadowed; `grasp -- pr` reaches it.
 - The window title and the export title become `#123 Title`.
 - `-export` works too: it fetches, loads and prints the notes.
 
@@ -89,7 +89,7 @@ back: notes as a review, replies, resolving, viewed files.
   isDraft,baseRefName,headRefName,headRefOid,
   headRepositoryOwner,isCrossRepository`. Parsed into `github.Pull`.
 - The fetch uses the base repository's remote: the git remote whose URL
-  matches the repository `gh` resolved. With no match, goreview stops and
+  matches the repository `gh` resolved. With no match, grasp stops and
   names the repository, rather than fetching from a guess.
 - `git fetch <remote> +refs/pull/<n>/head:refs/goreview/pr/<n>/head
   +refs/heads/<base>:refs/goreview/pr/<n>/base`. GitHub serves
@@ -97,7 +97,7 @@ back: notes as a review, replies, resolving, viewed files.
   need no extra remote. Own refs leave the reviewer's branches and working
   tree alone, and keep the commits safe from `git gc`.
 - After fetching, the head ref must match `headRefOid`. If a
-  push lands between the two calls, goreview reads the pull request again,
+  push lands between the two calls, grasp reads the pull request again,
   once.
 - The diff is `refs/goreview/pr/<n>/base...refs/goreview/pr/<n>/head`, which
   is GitHub's own comparison (from the merge base). It goes to the existing
@@ -117,12 +117,12 @@ back: notes as a review, replies, resolving, viewed files.
   navigation and Ask AI use the checkout, and no worktree is made.
   Uncommitted work in the checkout is ignored by the diff but seen by
   navigation, as for any range today.
-- Otherwise the checkout is on another branch or behind, and goreview keeps
+- Otherwise the checkout is on another branch or behind, and grasp keeps
   a detached worktree at the head:
   `git worktree add --detach <common-dir>/goreview/pr/<n> <head>`, moved
   with `git checkout --detach` on reload. The navigator and Ask AI run
   there.
-- A worktree is visible in `git worktree list`. `goreview pr -prune`
+- A worktree is visible in `git worktree list`. `grasp pr -prune`
   removes those of closed pull requests. Open question whether to prune
   without being asked.
 - On reload, if the checkout no longer matches the head (a new push), the
@@ -144,13 +144,13 @@ back: notes as a review, replies, resolving, viewed files.
   "n new, m gone" summary. If not, the summary says nothing changed.
 - A selected commit that is gone after a force-push falls back to all
   commits, as the picker already does for a hash it cannot find.
-- No polling. goreview fetches only when the reviewer presses `r`.
+- No polling. grasp fetches only when the reviewer presses `r`.
 
 ### Built (phase 1)
 - `github` package: `Client` runs `gh` (`Program` swaps in a fake for
   tests), `Open` reads and fetches, `FindRemote` picks the remote,
   `Worktree.Prepare` makes or moves the worktree, `Prune` cleans up.
-  `cmd/goreview/pull.go` has the header, description and reload.
+  `cmd/grasp/pull.go` has the header, description and reload.
 - **Merged pull requests** (not in the plan): once merged, the head is in
   the base branch and `base...head` is empty. For a merged pull request the
   base side is the merge commit's first parent, the base as it was when
@@ -175,13 +175,13 @@ back: notes as a review, replies, resolving, viewed files.
 - **No `baseRefOid`**: older `gh` doesn't have the field, and asking for
   it fails the whole call. The base comes from the fetched branch, so it
   isn't needed. Found on the first real run.
-- **Errors** from `goreview pr` are gh's own words, with no timestamp or
-  exit status. For a branch with no pull request, goreview also suggests a
-  number, or `goreview origin/<default>...HEAD` to review the branch
+- **Errors** from `grasp pr` are gh's own words, with no timestamp or
+  exit status. For a branch with no pull request, grasp also suggests a
+  number, or `grasp origin/<default>...HEAD` to review the branch
   without one.
 - **`-prune`** asks `gh` for each fetched pull request's state and keeps any
   it can't read. It prints what it removed.
-- **`goreview -- pr`** reaches a revision named `pr`, as planned.
+- **`grasp -- pr`** reaches a revision named `pr`, as planned.
 - **Not tried against real `gh`**: it isn't installed where this was built.
   Tests and an end-to-end run use a fake `gh` script and a local origin
   serving `refs/pull/7/head`. The JSON field names come from `gh pr view
@@ -199,9 +199,9 @@ back: notes as a review, replies, resolving, viewed files.
   the key's release, so the `p` doesn't land in the filter.
 - Each row: `#123 Title · author · 3 h ago`, `draft` when it is one, and a
   mark on the one open now. The list is in a `fixedHeight`.
-- Only in `goreview pr`. Plain `goreview` says `p` needs `goreview pr`: it
+- Only in `grasp pr`. Plain `grasp` says `p` needs `grasp pr`: it
   reviews a local range, and the list would replace it.
-- At startup, `goreview pr` on a branch with no pull request opens with an
+- At startup, `grasp pr` on a branch with no pull request opens with an
   empty review and the list open, instead of stopping. `-export` still
   stops with the message, since there's no window to pick in.
 
@@ -238,7 +238,7 @@ back: notes as a review, replies, resolving, viewed files.
 - `github.List` makes the two `gh pr list` calls (`--state open --limit
   200`) and merges them. `github.Seen` / `MarkSeen` read and move the seen
   ref; `-prune` now removes every ref under the pull request.
-  `cmd/goreview/pulllist.go` is the panel, `pull.go` the switching.
+  `cmd/grasp/pulllist.go` is the panel, `pull.go` the switching.
 - **The age in a row** is when the pull request last changed
   (`updatedAt`), with the picker's "3 h ago" wording.
 - **Switching loads before it changes anything**: the review is loaded into
@@ -293,14 +293,14 @@ back: notes as a review, replies, resolving, viewed files.
   code shows first.
 
 ### Detecting the branch's pull request (phase 3)
-- Off by default: plain `goreview` stays git only, needs no `gh`, makes no
+- Off by default: plain `grasp` stays git only, needs no `gh`, makes no
   network call, and works offline. `github.detect: true` in either config
   file turns it on.
 - After the diff shows, `gh pr view --json ...` runs in the background for
   the current branch. No pull request, no `gh`, or a failure: nothing shows,
   and the failure is logged, not put in the footer.
 - Found: the header line, CI summary, annotations and threads appear, as for
-  `goreview pr`. The diff stays the one asked of git. Nothing is fetched,
+  `grasp pr`. The diff stays the one asked of git. Nothing is fetched,
   since the branch is already local.
 - Threads are placed on the pull request's head. Where the local diff
   differs (uncommitted work, unpushed commits, being behind), a thread whose
@@ -342,7 +342,7 @@ back: notes as a review, replies, resolving, viewed files.
   passed`. Go Mono has no ✓ ✗, so words.
 - **Read in the background** whenever the pull request is read: on open,
   reload and switch. A read for another pull request or head is dropped. A
-  failure is a footer notice in `goreview pr`, and only logged with
+  failure is a footer notice in `grasp pr`, and only logged with
   `github.detect`.
 - **Ask AI** gets "The pull request:" (title and description, cut at 4 kB)
   first, and "Review threads on it:" (on the change's lines or the unit's,
@@ -352,12 +352,12 @@ back: notes as a review, replies, resolving, viewed files.
   runs in the background. Found, the header, description, threads and
   checks appear, and `p` works; the diff, navigation, picker and "last
   reviewed" are untouched. Opening another pull request from `p` turns it
-  into `goreview pr`. `r` looks the pull request up again.
-- `goreview.sample.yaml` has `github.detect`.
+  into `grasp pr`. `r` looks the pull request up again.
+- `grasp.sample.yaml` has `github.detect`.
 
 ### Write back (phase 4)
-- **Only in `goreview pr`.** With `github.detect` the diff is local and may
-  not be the pull request's, so sending says to open it with `goreview pr`.
+- **Only in `grasp pr`.** With `github.detect` the diff is local and may
+  not be the pull request's, so sending says to open it with `grasp pr`.
   Replies, resolving and viewed files work in both: they name a thread or a
   path, not a line.
 - **Where a note goes**: the pull request's whole diff (`base...head`) is
@@ -416,9 +416,9 @@ back: notes as a review, replies, resolving, viewed files.
   since a reply is public (differs from notes, which save on a click
   elsewhere). Empty sends nothing.
 - **Viewed** marks go in the background without blocking; a failure is a
-  notice. goreview unmarks only files it marked, so a file marked viewed on
+  notice. grasp unmarks only files it marked, so a file marked viewed on
   GitHub by hand stays so (not in the plan).
-- `goreview.sample.yaml` has `github.markViewed`.
+- `grasp.sample.yaml` has `github.markViewed`.
 - **A posted note hides** once its thread is read back and holds a comment
   with the same text on the change's lines: the thread shows it. Edited
   since, or its thread not read yet, it shows (found on first use).
@@ -427,7 +427,7 @@ back: notes as a review, replies, resolving, viewed files.
   line (found on first use: the first comment showed twice).
 
 ## Open questions
-- Prune worktrees of closed pull requests automatically, on `goreview pr`
+- Prune worktrees of closed pull requests automatically, on `grasp pr`
   with no number? Only with `-prune` for now.
 - Does "last reviewed" mean the last check made, or the last time
   every change was checked? Proposed: last check made.

@@ -9,7 +9,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/wolfgarnet/goreview/scope"
+	"github.com/wolfgarnet/codegrasp/scope"
 )
 
 type memoryChecks map[string]bool

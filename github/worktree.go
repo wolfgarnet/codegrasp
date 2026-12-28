@@ -15,7 +15,7 @@ import (
 
 // Worktree is a detached worktree at a pull request's head, for navigation
 // and the AI agent when the reviewer's checkout is elsewhere. It lives in
-// goreview's folder in git's common directory and belongs to goreview, so
+// grasp's folder in git's common directory and belongs to grasp, so
 // it is moved by force.
 type Worktree struct {
 	Path       string
@@ -33,7 +33,7 @@ type Worktree struct {
 	waiting atomic.Int32
 }
 
-// NewWorktree is the worktree for a pull request; folder is goreview's
+// NewWorktree is the worktree for a pull request; folder is grasp's
 // folder in git's common directory.
 func NewWorktree(repository string, folder string, number int) *Worktree {
 	worktree := &Worktree{Path: worktreePath(folder, number), repository: repository}

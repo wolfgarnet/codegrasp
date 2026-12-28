@@ -34,7 +34,7 @@ definition, references), so they can be found without knowing the key.
 ## Affected areas
 - `codeview/`: the menu (geometry, drawing, keys, mouse) and the target
   under the mouse.
-- `cmd/goreview/`: building the entries; Ask AI about any target.
+- `cmd/grasp/`: building the entries; Ask AI about any target.
 - `ask/`: prompt context for targets other than changes.
 - `scope/`: the unit around one line, with a name, for the menu label.
 - `navigate/`: a definition's whole declaration, for explaining an
@@ -149,7 +149,7 @@ definition, references), so they can be found without knowing the key.
 
 ### Built (phase 1)
 - `codeview/menu.go`: `MenuItem`, `Target`, the menu's state, geometry,
-  drawing and input. `cmd/goreview/menu.go` builds the entries and asks at
+  drawing and input. `cmd/grasp/menu.go` builds the entries and asks at
   once (`askNow`: a fresh conversation, then the question).
 - **A right-click opens it even while a text input has the keys**, such as
   the question box right after Explain. The app takes the keys back for the
@@ -176,7 +176,7 @@ definition, references), so they can be found without knowing the key.
   answer isn't rendered for every piece. A half-arrived code block renders
   as code to the end until it closes. Questions and notices are plain text.
   Copy answer and Save answer as note keep the Markdown as written. The
-  style is shared with descriptions (`cmd/goreview/style.go`).
+  style is shared with descriptions (`cmd/grasp/style.go`).
 - **Open questions closed as proposed**: Explain sends the unit the view
   keeps, and there is no direct key beyond the menu key and Shift+F10.
 

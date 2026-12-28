@@ -1,6 +1,6 @@
 package codeview
 
-import "github.com/wolfgarnet/goreview/review"
+import "github.com/wolfgarnet/codegrasp/review"
 
 // markedLine is the line last clicked in a file: a diff line index, in
 // the right pane of a split view or not.

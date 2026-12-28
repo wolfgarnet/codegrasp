@@ -1,4 +1,4 @@
-# Builds goreview on Linux, macOS and Windows (GNU make).
+# Builds codegrasp, the grasp command, on Linux, macOS and Windows (GNU make).
 #
 #   make            build for this machine
 #   make test       run the tests
@@ -11,7 +11,7 @@
 
 GO ?= go
 DIST := dist
-PACKAGE := ./cmd/goreview
+PACKAGE := ./cmd/grasp
 
 # A local go.work may point at a sibling ebitenui checkout.
 export GOWORK := off
@@ -28,7 +28,7 @@ else
 endif
 
 HOST_ARCH := $(shell $(GO) env GOARCH)
-BINARY := goreview$(EXE)
+BINARY := grasp$(EXE)
 
 # cmd.exe keeps the quotes that a POSIX shell strips, so this tells which
 # one runs the recipes. Windows make may use either.
@@ -81,7 +81,7 @@ linux:
 ifneq ($(HOST),linux)
 	$(error linux builds need cgo: run make linux on Linux)
 endif
-	$(GO) build $(RELEASE_FLAGS) -o $(DIST)/goreview-linux-$(HOST_ARCH) $(PACKAGE)
+	$(GO) build $(RELEASE_FLAGS) -o $(DIST)/grasp-linux-$(HOST_ARCH) $(PACKAGE)
 
 macos: macos-amd64 macos-arm64
 
@@ -94,12 +94,12 @@ macos-amd64 macos-arm64:
 ifneq ($(HOST),darwin)
 	$(error macOS builds need cgo: run make $@ on macOS)
 endif
-	$(GO) build $(RELEASE_FLAGS) -o $(DIST)/goreview-darwin-$(GOARCH) $(PACKAGE)
+	$(GO) build $(RELEASE_FLAGS) -o $(DIST)/grasp-darwin-$(GOARCH) $(PACKAGE)
 
 # One binary for Intel and Apple silicon.
 macos-universal: macos
-	lipo -create -output $(DIST)/goreview-darwin-universal \
-		$(DIST)/goreview-darwin-amd64 $(DIST)/goreview-darwin-arm64
+	lipo -create -output $(DIST)/grasp-darwin-universal \
+		$(DIST)/grasp-darwin-amd64 $(DIST)/grasp-darwin-arm64
 
 windows: windows-amd64 windows-arm64
 
@@ -109,4 +109,4 @@ windows-amd64: export GOARCH := amd64
 windows-arm64: export GOARCH := arm64
 
 windows-amd64 windows-arm64:
-	$(GO) build $(RELEASE_FLAGS) -o $(DIST)/goreview-windows-$(GOARCH).exe $(PACKAGE)
+	$(GO) build $(RELEASE_FLAGS) -o $(DIST)/grasp-windows-$(GOARCH).exe $(PACKAGE)

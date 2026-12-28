@@ -65,7 +65,7 @@ themes:
 - `config` checks themes without the window library. Expressions, styles
   and effect names are checked in `themes` and `config`. Only the shader
   code lives in the window.
-- `goreview.sample.yaml` lists every setting. `config/sample_test.go`
+- `grasp.sample.yaml` lists every setting. `config/sample_test.go`
   holds it to that, so each phase updates the sample.
 - Built-in themes look exactly as they do now unless a phase says
   otherwise. The test that keeps built-in themes whole still applies.
@@ -121,7 +121,7 @@ themes:
      go, checked with every file; the file's other settings and comments
      stay. Closing with changes not saved asks whether to save or discard
      them. Until saved, the edits show only in this window.
-   - **The sample:** `goreview.sample.yaml` keeps its example. The editor
+   - **The sample:** `grasp.sample.yaml` keeps its example. The editor
      changes no setting, so it adds no settings.
 3. **A colour picker.** In the theme editor, for a colour, palette entry
    or group colour row.
@@ -193,7 +193,7 @@ themes:
   - The sample shows a palette, expressions and fade.
 
 - **Phase 2:**
-  - The theme editor is a page over the window (`cmd/goreview/themeeditor.go`)
+  - The theme editor is a page over the window (`cmd/grasp/themeeditor.go`)
     with a model of its own (`themeedit.go`). The model works on the theme's
     source and makes the theme with each edit; tests cover it without the
     window.
@@ -237,7 +237,7 @@ themes:
     `lighten` or `darken`, `alpha`, nested, while only lightness and alpha
     moved from the entry; hex otherwise. A test checks the expression
     gives the colour picked.
-  - The picker (`cmd/goreview/picker.go`) is a widget of its own. It draws
+  - The picker (`cmd/grasp/picker.go`) is a widget of its own. It draws
     a strip per slider from the colours along it, every two pixels, with
     a mark at the value and the slider picked framed. Past what a screen
     shows, the strip is a thin line. Under them, the colour it started
@@ -283,7 +283,7 @@ themes:
   - Retro has scanlines at 20%. Copying it writes the effect too.
   - `display.effects` (true) turns every effect off when false. It is on
     the settings page and the command line, as every bool is.
-  - `cmd/goreview/effects.go` holds the shaders in Kage. When an effect is
+  - `cmd/grasp/effects.go` holds the shaders in Kage. When an effect is
     on, the window draws into an image off screen, and the effect draws
     it onto the screen. Without one, the window draws straight to the
     screen, as before.

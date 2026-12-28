@@ -12,7 +12,7 @@ written shows as written: under the change, in the export, and on GitHub.
 - The search row and the AI question: they stay one line, where Enter
   acts at once.
 - Changing what Enter does in the other inputs.
-- Moving it out of goreview now. It is built to be taken out later (see
+- Moving it out of grasp now. It is built to be taken out later (see
   "Made to be shared"), once it has settled in use.
 - Characters wider than one column (as in East Asian scripts): a rune is
   one column, a tab runs to the next tab stop.
@@ -20,7 +20,7 @@ written shows as written: under the change, in the export, and on GitHub.
 ## Assumptions & constraints
 - The fork's `TextInput` is one line: it draws one row, and its caret
   moves only left and right. A `TextArea` only shows text.
-- The editor is built in goreview, not in the fork. Reasons:
+- The editor is built in grasp, not in the fork. Reasons:
   - Its text model (caret, selection, wrapping, moves) is plain Go, so it
     can be tested without a window. That is most of the work.
   - Fork changes need a push and a version bump for every fix.
@@ -35,7 +35,7 @@ written shows as written: under the change, in the export, and on GitHub.
 ## Affected areas
 - New package `textedit/`: the text model. New package `textedit/editor/`:
   the widget.
-- `cmd/goreview/`: the note editor, the reply editor and the send panel's
+- `cmd/grasp/`: the note editor, the reply editor and the send panel's
   message use it; editorShortcuts' paste stops flattening line breaks there.
 - `codeview/`: note rows keep a note's own line breaks and indentation.
 - `README.md`: the keys.
@@ -63,9 +63,9 @@ written shows as written: under the change, in the export, and on GitHub.
 - The model (`textedit`) is a candidate for a small repository of its own;
   the widget (`textedit/editor`) for a pull request to ebitenui.
 - So `textedit` imports only the standard library, and `textedit/editor`
-  only the standard library, ebiten and ebitenui. Neither imports goreview.
+  only the standard library, ebiten and ebitenui. Neither imports grasp.
   A test checks both.
-- Anything goreview decides comes in from outside: the tab width, colours,
+- Anything grasp decides comes in from outside: the tab width, colours,
   the face, the clipboard (as functions), what Enter does (a callback).
 - Before offering the widget upstream: check whether ebitenui has gained
   multi-line input since the fork, and follow its widget conventions

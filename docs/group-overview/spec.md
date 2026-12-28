@@ -45,7 +45,7 @@ the AI's summary of any group is a key or a click away.
 
 ## Built (phase 1)
 - `groups.Node.Lines()` sums added and removed lines through a group.
-- `cmd/goreview/groupoverview.go`: the modal, a list in a window modal
+- `cmd/grasp/groupoverview.go`: the modal, a list in a window modal
   under a title ("Groups · by <agent>"), the totals of every group, and
   the columns' names. Rows are the top-level groups: title, Changes,
   Lines (`+40 -12`), Checked (`3/12`).
@@ -83,7 +83,7 @@ the AI's summary of any group is a key or a click away.
 ## Built (phase 3)
 - Each row ends in "(i)". `i`, or a click on it, opens the group's
   detail over the overview, made with coreframe's `detail` stack, which
-  goreview now registers over every other modal.
+  grasp now registers over every other modal.
 - The detail: the group's path as title; the AI's summary, or why there
   is none (by folder, Ungrouped, or none given); whether it is
   mechanical, and how many changes here are not; its changes, lines,

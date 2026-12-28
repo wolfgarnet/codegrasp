@@ -1,6 +1,6 @@
 # Rename: codegrasp, run as grasp
 
-Status: **spec**, waiting for confirmation. Phases wait for
+Status: **phase 1 done**. Phases wait for
 confirmation.
 
 ## Goal
@@ -43,6 +43,23 @@ new name says understanding code, in any repository.
   on the renamed sample.
 - Builds from the old checkout path: the module path, not the folder,
   is what Go reads. The checkout can move later (see After).
+- **Built:**
+  - Done by a script that renamed the word everywhere except the data
+    places: `.git/goreview/`, `.goreview.yaml`, `~/.config/goreview/`,
+    the folder names in `filepath.Join`, and the pull requests' refs
+    `refs/goreview/pr/<n>/`.
+  - The refs weren't in the plan's list: they are data too, kept with
+    a review, so they move in phase 2.
+  - README, CLAUDE.md and the Makefile name the project codegrasp and
+    the command grasp; the clone URL is the new repository's.
+  - The usage is a constant, so a test reads it. `name_test.go` checks
+    that the usage and the help say grasp, and that the help names
+    goreview only in data places.
+  - The specs' text is renamed, revision histories and this spec left
+    as written.
+  - The README's opening still calls the tool one for reviewing code
+    changes. Saying what it is now is a change of wording, not of
+    name, so it is left for a separate edit.
 
 ### Phase 2: data and settings move
 - New places:
@@ -61,6 +78,9 @@ new name says understanding code, in any repository.
   - Both old and new there: the new is used, and a notice says the old
     is left alone.
 - Every text naming the old places names the new.
+- The refs `refs/goreview/pr/<n>/` become `refs/grasp/pr/<n>/`: a
+  pull request fetched before is fetched again under the new refs, and
+  `pr -prune` removes the old ones too.
 - `grasp.sample.yaml`'s header and the README's settings section say
   the new places and that the old ones are carried over.
 - Tests, in throwaway repositories and folders:
@@ -106,3 +126,5 @@ new name says understanding code, in any repository.
 ## Revision history
 - v1 (2026-12-28): spec written. Name chosen: codegrasp, the command
   grasp.
+- v2 (2026-12-28): phase 1 built. The pull requests' refs added to
+  phase 2.

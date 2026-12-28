@@ -25,7 +25,7 @@ type Row struct {
 	// Path is the file's, or the folder's, from the top.
 	Path string
 	// Name is what the line shows: a file's name, or a folder's, joined
-	// with the folders it alone holds ("cmd/goreview").
+	// with the folders it alone holds ("cmd/grasp").
 	Name   string
 	Depth  int
 	Folder bool

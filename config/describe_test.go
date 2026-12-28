@@ -78,7 +78,7 @@ func TestWith(t *testing.T) {
 }
 
 func TestComments(t *testing.T) {
-	sample, err := os.ReadFile("../goreview.sample.yaml")
+	sample, err := os.ReadFile("../grasp.sample.yaml")
 	require.NoError(t, err)
 	comments := Comments(sample)
 	assert.Equal(t, "shortest run of unchanged lines worth folding", comments["fold.minimum"])

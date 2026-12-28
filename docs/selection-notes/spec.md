@@ -25,7 +25,7 @@ link to those lines, which GitHub shows as a code snippet.
 - GitHub takes line comments only on lines in the pull request's diff: the
   changed lines and 3 unchanged lines around them, in hunks. A comment's
   lines must all be in one hunk.
-- goreview diffs with whole files as context, so it can't see GitHub's
+- grasp diffs with whole files as context, so it can't see GitHub's
   hunks. They are found by diffing the pull request again with 3 lines of
   context.
 - GitHub shows a link to lines of a file at a commit
@@ -35,7 +35,7 @@ link to those lines, which GitHub shows as a code snippet.
 - `store/`: selection notes, format version 3.
 - `codeview/`: notes on line ranges as rows; a mark beside the lines a note
   covers; writing one from a selection.
-- `cmd/goreview/`: the editor on a selection, placing notes, the menu,
+- `cmd/grasp/`: the editor on a selection, placing notes, the menu,
   export, Ask AI, sending.
 - `export/`: selection notes in the Markdown.
 - `ask/`: selection notes in the code asked about.
@@ -161,7 +161,7 @@ link to those lines, which GitHub shows as a code snippet.
   instead.
 
 ### Built (phase 2)
-- `planRangeNotes` (cmd/goreview/sendranges.go) adds them to the review
+- `planRangeNotes` (cmd/grasp/sendranges.go) adds them to the review
   plan. A note is found on the pull request's whole diff, or for a file the
   diff lacks, in the file at the head (new side) or base (old side) through
   `git show`. In one hunk it is a line comment; otherwise a message entry
@@ -177,7 +177,7 @@ link to those lines, which GitHub shows as a code snippet.
     second `git diff -U3`. GitHub's own diff may still differ from git's.
   - A note on a file the pull request doesn't touch is sent only with the
     pull request it was written for: notes keep a `pull` number (set when
-    written in `goreview pr`). Without this, every such note in the
+    written in `grasp pr`). Without this, every such note in the
     repository would go with every review. Notes on the pull request's own
     files go regardless.
   - The posted label is `posted`, not `note · posted`, to fit the gutter. A

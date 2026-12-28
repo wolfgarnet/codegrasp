@@ -11,9 +11,9 @@ import (
 	"github.com/stretchr/testify/require"
 	"golang.org/x/image/font/gofont/gomono"
 
-	"github.com/wolfgarnet/goreview/diff"
-	"github.com/wolfgarnet/goreview/export"
-	"github.com/wolfgarnet/goreview/review"
+	"github.com/wolfgarnet/codegrasp/diff"
+	"github.com/wolfgarnet/codegrasp/export"
+	"github.com/wolfgarnet/codegrasp/review"
 )
 
 func newTestView(t *testing.T, patterns ...string) *CodeView {

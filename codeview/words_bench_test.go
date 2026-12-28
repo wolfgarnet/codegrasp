@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/wolfgarnet/goreview/diff"
-	"github.com/wolfgarnet/goreview/review"
+	"github.com/wolfgarnet/codegrasp/diff"
+	"github.com/wolfgarnet/codegrasp/review"
 )
 
 // BenchmarkWordChanges is a file of 2000 replaced lines of about 100

@@ -1,4 +1,4 @@
-module github.com/wolfgarnet/goreview
+module github.com/wolfgarnet/codegrasp
 
 go 1.26.0
 

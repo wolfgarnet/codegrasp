@@ -35,7 +35,7 @@ git repository.
 - `syntax/` — Go token colouring.
 - `review/` — the review model: files, changes, checks.
 - `codeview/` — the CodeView widget, row folding, theme.
-- `cmd/goreview/` — the app: window, file list, wiring.
+- `cmd/grasp/` — the app: window, file list, wiring.
 - `store/` — the check store (phase 1).
 - `scope/`, `config/` — context finders and the configuration (phase 2).
 - `session/` — loading and reloading (phase 3).

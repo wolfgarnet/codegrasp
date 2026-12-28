@@ -8,7 +8,7 @@ import (
 
 	"github.com/wolfgarnet/pixframe"
 
-	"github.com/wolfgarnet/goreview/review"
+	"github.com/wolfgarnet/codegrasp/review"
 )
 
 // hookedView is a view with every host hook set, a change in focus.

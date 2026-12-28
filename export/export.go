@@ -7,8 +7,8 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/wolfgarnet/goreview/diff"
-	"github.com/wolfgarnet/goreview/review"
+	"github.com/wolfgarnet/codegrasp/diff"
+	"github.com/wolfgarnet/codegrasp/review"
 )
 
 // MaxSnippetLines caps the diff lines quoted under a note; a longer change is

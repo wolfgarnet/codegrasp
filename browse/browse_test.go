@@ -105,20 +105,20 @@ func labels(rows []Row) []string {
 }
 
 func TestTree(t *testing.T) {
-	tree := NewTree([]string{"b.go", "A.md", "cmd/goreview/main.go", "cmd/goreview/help.go", "docs/x/spec.md", "docs/y.md", "zeta/z.go"})
+	tree := NewTree([]string{"b.go", "A.md", "cmd/grasp/main.go", "cmd/grasp/help.go", "docs/x/spec.md", "docs/y.md", "zeta/z.go"})
 	assert.Equal(t, []string{
-		"cmd/goreview/",
+		"cmd/grasp/",
 		"docs/",
 		"zeta/",
 		"A.md",
 		"b.go",
 	}, labels(tree.Rows()), "every folder folded; folders first, by name, case aside; a folder holding one folder is one line")
 
-	tree.Toggle("cmd/goreview")
+	tree.Toggle("cmd/grasp")
 	tree.Toggle("docs")
 	tree.Toggle("docs/x")
 	assert.Equal(t, []string{
-		"cmd/goreview/ open",
+		"cmd/grasp/ open",
 		"  help.go",
 		"  main.go",
 		"docs/ open",
@@ -233,10 +233,10 @@ func TestLineCounts(t *testing.T) {
 }
 
 func TestTreeOpenAll(t *testing.T) {
-	tree := NewTree([]string{"a.go", "cmd/goreview/main.go", "docs/x/spec.md"})
+	tree := NewTree([]string{"a.go", "cmd/grasp/main.go", "docs/x/spec.md"})
 	tree.OpenAll()
 	assert.Equal(t, []string{
-		"cmd/goreview/ open",
+		"cmd/grasp/ open",
 		"  main.go",
 		"docs/x/ open",
 		"  spec.md",

@@ -16,7 +16,7 @@ import (
 
 	"github.com/wolfgarnet/pixframe/atomicfile"
 
-	"github.com/wolfgarnet/goreview/review"
+	"github.com/wolfgarnet/codegrasp/review"
 )
 
 // formatVersion is written into the file; a file of a newer version is
@@ -226,7 +226,7 @@ func (store *Store) DeleteRangeNote(id string) error {
 	})
 }
 
-// update changes the file. Another goreview, in this worktree or another
+// update changes the file. Another grasp, in this worktree or another
 // of the clone, may have written it since this one read it: so, under a
 // lock, update reads it again, makes the change there, and writes it back,
 // rather than writing what this one holds over theirs. change reports

@@ -1,4 +1,4 @@
-// Package themes holds goreview's colours: its theme, which adds the
+// Package themes holds grasp's colours: its theme, which adds the
 // review's and the code's colours to the window's (look.Theme), and the
 // built-in themes. It knows nothing of the window, so the settings can
 // check a theme too.
@@ -10,7 +10,7 @@ import (
 
 	"github.com/wolfgarnet/pixframe/look"
 
-	"github.com/wolfgarnet/goreview/syntax"
+	"github.com/wolfgarnet/codegrasp/syntax"
 )
 
 // Theme is the window's colours: the chrome every window has, then the
@@ -60,7 +60,7 @@ type Theme struct {
 	follows *Theme
 }
 
-// roleDefaults are the colours the window's roles follow in goreview,
+// roleDefaults are the colours the window's roles follow in grasp,
 // where a theme leaves them out: each is what that part of the window was
 // drawn in before it had a role.
 var roleDefaults = map[string]string{

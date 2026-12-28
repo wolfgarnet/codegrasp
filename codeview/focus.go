@@ -1,6 +1,6 @@
 package codeview
 
-import "github.com/wolfgarnet/goreview/diff"
+import "github.com/wolfgarnet/codegrasp/diff"
 
 // Graph is a kind of graph asked for by its key.
 type Graph int

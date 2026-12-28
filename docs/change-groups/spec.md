@@ -54,7 +54,7 @@ The reviewer then:
   - saving.
 
   Uses `review` and `ask`, not ebiten.
-- `cmd/goreview/`:
+- `cmd/grasp/`:
   - the file list's By group view;
   - the group header, stepping and approving;
   - zoom;
@@ -65,7 +65,7 @@ The reviewer then:
   - dimming the other changes;
   - stepping limited to a set of changes.
 - `store/`: groups saved per key.
-- `config/`, `goreview.sample.yaml`: `ai.groups.prompt` (the instructions,
+- `config/`, `grasp.sample.yaml`: `ai.groups.prompt` (the instructions,
   replaceable) and `ai.groups.maxDiffLines` (how much diff per change is
   sent).
 - `README.md`.

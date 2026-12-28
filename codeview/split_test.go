@@ -9,7 +9,7 @@ import (
 
 	"github.com/wolfgarnet/pixframe/notice"
 
-	"github.com/wolfgarnet/goreview/diff"
+	"github.com/wolfgarnet/codegrasp/diff"
 )
 
 func TestSplitLayout(t *testing.T) {

@@ -1,16 +1,16 @@
-# goreview
+# codegrasp
 
-Desktop tool for reviewing git diffs. Shows changed files whole, folds the
+The command is `grasp`. Desktop tool for reviewing git diffs. Shows changed files whole, folds the
 rest, and lets the reviewer check changes off. Go, ebiten, and a fork of
 ebitenui.
 
 ## Commands
 
 ```bash
-GOWORK=off go build -o goreview ./cmd/goreview
+GOWORK=off go build -o grasp ./cmd/grasp
 GOWORK=off go test ./...
 GOWORK=off go vet ./...
-./goreview -C <repo> [git diff arguments]
+./grasp -C <repo> [git diff arguments]
 ```
 
 Use `GOWORK=off`: a local `go.work` may point at a sibling `../ebitenui`.
@@ -18,7 +18,7 @@ Use `GOWORK=off`: a local `go.work` may point at a sibling `../ebitenui`.
 ## Layout
 
 ```
-cmd/goreview/  the app: window, file list, panels, wiring
+cmd/grasp/  the app: window, file list, panels, wiring
 codeview/      the code view widget: rows, folds, keys, mouse, drawing
 diff/          runs and parses git diff
 review/        changes, checks and notes per file
@@ -35,8 +35,8 @@ github/        pull requests through gh: read, fetch, worktree
 browse/        a repository's files at a revision, as a tree, to read
 requests/      change requests: Markdown for an agent, targets by text hash
 syntax/        highlighting: Go and JSON our own, the rest through chroma
-themes/        goreview's colours on top of pixframe/look; the built-in themes
-sample.go      embeds goreview.sample.yaml for the settings' comments
+themes/        grasp's colours on top of pixframe/look; the built-in themes
+sample.go      embeds grasp.sample.yaml for the settings' comments
 docs/          living specs
 ```
 
@@ -70,7 +70,7 @@ docs/          living specs
 
 ## Settings
 
-- `goreview.sample.yaml` lists every setting with its default and a short
+- `grasp.sample.yaml` lists every setting with its default and a short
   comment. Update it whenever a setting is added, removed, renamed or its
   default changes. `config/sample_test.go` fails when it falls behind.
 

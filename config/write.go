@@ -13,11 +13,11 @@ import (
 	"github.com/wolfgarnet/pixframe/atomicfile"
 	"github.com/wolfgarnet/pixframe/look"
 
-	"github.com/wolfgarnet/goreview/themes"
+	"github.com/wolfgarnet/codegrasp/themes"
 )
 
-// newFileComment starts a settings file made by goreview.
-const newFileComment = "goreview settings. Every setting, with its default, is in goreview.sample.yaml."
+// newFileComment starts a settings file made by grasp.
+const newFileComment = "grasp settings. Every setting, with its default, is in grasp.sample.yaml."
 
 // Set writes a setting into the file of layers[index], made if missing,
 // the value read as With reads it. The file's other settings, their order

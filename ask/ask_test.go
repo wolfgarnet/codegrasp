@@ -11,8 +11,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/wolfgarnet/goreview/diff"
-	"github.com/wolfgarnet/goreview/review"
+	"github.com/wolfgarnet/codegrasp/diff"
+	"github.com/wolfgarnet/codegrasp/review"
 )
 
 // feed runs lines through a parser and collects the events.
@@ -300,7 +300,7 @@ func TestPullAndThreadsInThePrompt(t *testing.T) {
 	assert.Less(t, strings.Index(prompt, "The pull request:"), strings.Index(prompt, "The change:"), "the pull request first")
 }
 
-// A line longer than goreview reads stops the agent with a failure: left
+// A line longer than grasp reads stops the agent with a failure: left
 // unread, the agent would block writing, and the answer never end.
 func TestRunStopsOnALineTooLong(t *testing.T) {
 	previous := maxLine

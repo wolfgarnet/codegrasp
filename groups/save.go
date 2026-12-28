@@ -42,7 +42,7 @@ func Read(path string) (Set, bool, error) {
 		return Set{}, false, fmt.Errorf("reading groups %s: %w", path, err)
 	}
 	if saved.Version > formatVersion {
-		return Set{}, false, fmt.Errorf("groups %s are from a newer goreview", path)
+		return Set{}, false, fmt.Errorf("groups %s are from a newer grasp", path)
 	}
 	return saved.Set, true, nil
 }

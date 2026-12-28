@@ -1,7 +1,7 @@
 # Themes — Living Spec
 
 ## Goal
-Let the reviewer choose how goreview looks: a dark theme, as today, or a
+Let the reviewer choose how grasp looks: a dark theme, as today, or a
 light one, set like any other setting. Every colour on screen comes from
 the chosen theme, so a theme added later is one table of colours.
 
@@ -36,7 +36,7 @@ the chosen theme, so a theme added later is one table of colours.
    from the theme. Nothing looks different. A test fails when a colour
    is written outside the theme files.
 2. **A light theme, and `display.theme`.** `light` beside `dark`, chosen
-   by `display.theme` (default `dark`) and read when goreview starts,
+   by `display.theme` (default `dark`) and read when grasp starts,
    like the font size. The settings page and command line show it as a
    choice, saying it takes effect at the next start.
 3. **Switch while running.** Choosing a theme recolours the window,
@@ -54,7 +54,7 @@ the chosen theme, so a theme added later is one table of colours.
     `Flagged`. Values unchanged.
   - The Markdown style is `app.markdownStyle()`, made from the theme.
   - `TestColoursComeFromTheTheme` fails on a colour written in
-    `cmd/goreview`, `codeview` outside `theme.go`, or `markdown`, and on
+    `cmd/grasp`, `codeview` outside `theme.go`, or `markdown`, and on
     `DarkTheme` named outside `main.go`.
 
 - **Phase 2:**

@@ -44,7 +44,7 @@ learns the keys from the list as they go.
   handling: `toggleAllFolds`, `SetSplit`, `step`, `stepFile` and others.
   Each gets an exported method, and the key handling calls the same
   methods.
-- `cmd/goreview/`:
+- `cmd/grasp/`:
   - `commandline.go`: the modal, double-Shift detection, the sections;
   - `actions.go`: the action list, each with a name, its key, when it is
     available, and what it runs.
@@ -174,7 +174,7 @@ learns the keys from the list as they go.
   `ToggleAllFolds`, …). A test checks every key in the help footer has
   an action.
 - The app adds "Explain this change" (with a change in focus and an AI
-  agent) and "Quit goreview" (esc).
+  agent) and "Quit grasp" (esc).
 - `doubleShift`: ticks at 60 a second, each press at most 18 ticks, the
   second press within 18 of the first release. It fires on the second
   release. A press must be fresh: Shift still held after a capital doesn't
@@ -247,7 +247,7 @@ learns the keys from the list as they go.
 
 ### Built (phase 4)
 - The sample is embedded by a small package at the repository's root
-  (`goreview.Sample`). `config.Comments` reads each setting's comment from
+  (`grasp.Sample`). `config.Comments` reads each setting's comment from
   it: the comment on its line, joined with the comment lines under it that
   line up. A setting without one (the Explain questions) shows its
   section's. `display.tabWidth` gained a comment in the sample.

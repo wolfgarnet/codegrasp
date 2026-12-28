@@ -6,7 +6,7 @@ import (
 
 	"github.com/wolfgarnet/pixframe/look"
 
-	"github.com/wolfgarnet/goreview/syntax"
+	"github.com/wolfgarnet/codegrasp/syntax"
 )
 
 // syntaxPrefix starts the names of the code's colours, one per kind.
@@ -46,7 +46,7 @@ func CodeKind(name string) (syntax.Kind, bool) {
 }
 
 // ColourNames are the names a theme's single colours go by in the settings
-// files, in the type's order: the window's colours, then goreview's, each
+// files, in the type's order: the window's colours, then grasp's, each
 // field's name lower case first, then syntax.<kind> for the code's
 // colours. GroupsName is the list.
 func ColourNames() []string {

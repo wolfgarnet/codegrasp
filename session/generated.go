@@ -8,9 +8,9 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/wolfgarnet/goreview/diff"
-	"github.com/wolfgarnet/goreview/review"
-	"github.com/wolfgarnet/goreview/scope"
+	"github.com/wolfgarnet/codegrasp/diff"
+	"github.com/wolfgarnet/codegrasp/review"
+	"github.com/wolfgarnet/codegrasp/scope"
 )
 
 // markerLines is how far down a file a generated-file marker is looked for.

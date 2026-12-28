@@ -10,7 +10,7 @@ import (
 )
 
 // lock takes an exclusive lock on the file at path, made if missing,
-// waiting for another goreview that holds it. The lock goes with the
+// waiting for another grasp that holds it. The lock goes with the
 // process, so one that crashes never leaves it taken.
 func lock(path string) (func(), error) {
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {

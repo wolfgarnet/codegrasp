@@ -11,7 +11,7 @@ the rest are a few YAML, CSS, HTML, shell, Markdown and SVG files.
 
 ## Non-goals
 - Navigation (definitions, references) outside Go. It needs a TypeScript
-  language server kept running beside goreview: a project of its own.
+  language server kept running beside grasp: a project of its own.
 - A real TypeScript parser. The Go ones keep their parsers in internal
   packages, and parser bindings need cgo. A bracket scan is enough to
   find units.

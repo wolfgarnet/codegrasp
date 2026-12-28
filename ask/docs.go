@@ -7,7 +7,7 @@ import (
 	"strings"
 	"unicode"
 
-	"github.com/wolfgarnet/goreview/scope"
+	"github.com/wolfgarnet/codegrasp/scope"
 )
 
 // DefaultDocPatterns are the files taken for documentation: text formats

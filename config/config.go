@@ -22,11 +22,11 @@ import (
 
 	"github.com/wolfgarnet/pixframe/look"
 
-	"github.com/wolfgarnet/goreview/activity"
-	"github.com/wolfgarnet/goreview/ask"
-	"github.com/wolfgarnet/goreview/groups"
-	"github.com/wolfgarnet/goreview/scope"
-	"github.com/wolfgarnet/goreview/themes"
+	"github.com/wolfgarnet/codegrasp/activity"
+	"github.com/wolfgarnet/codegrasp/ask"
+	"github.com/wolfgarnet/codegrasp/groups"
+	"github.com/wolfgarnet/codegrasp/scope"
+	"github.com/wolfgarnet/codegrasp/themes"
 )
 
 // Config is every setting. Field comments say what each does; the YAML keys
@@ -78,7 +78,7 @@ type Config struct {
 		// FilesByPackage lists the files under their packages: a heading
 		// per folder.
 		FilesByPackage bool `yaml:"filesByPackage"`
-		// Start is what goreview opens on with no arguments: browse, the
+		// Start is what grasp opens on with no arguments: browse, the
 		// repository, or review, the uncommitted changes.
 		Start string `yaml:"start"`
 	} `yaml:"display"`
@@ -137,7 +137,7 @@ type Config struct {
 
 	GitHub struct {
 		// Detect looks up the pull request of the branch reviewed with plain
-		// goreview, to show its header, threads and checks.
+		// grasp, to show its header, threads and checks.
 		Detect bool `yaml:"detect"`
 		// MarkViewed marks a file viewed on GitHub when every change in it
 		// is checked, and unmarks it when one is unchecked.
@@ -151,7 +151,7 @@ type Config struct {
 		Directory string `yaml:"directory"`
 		// Command runs an agent that carries a request out, editing the
 		// files: the program and its arguments, the request on its
-		// standard input. None by default: goreview's own agents only
+		// standard input. None by default: grasp's own agents only
 		// read.
 		Command []string `yaml:"command"`
 	} `yaml:"requests"`
@@ -504,8 +504,8 @@ func unknownKeys(err error) []string {
 // The shared file may not set what runs a program or changes what it runs
 // with: there it would run whatever a branch says for everyone who reviews
 // it. Nor may it turn on what writes to GitHub in the reviewer's name. And
-// a key it has that this goreview doesn't know is a warning, not an error:
-// a teammate's newer goreview may have written it, and an older one
+// a key it has that this grasp doesn't know is a warning, not an error:
+// a teammate's newer grasp may have written it, and an older one
 // shouldn't refuse to start.
 func decodeLayer(layer Layer, data []byte, config *Config) ([]string, error) {
 	replacePeople(data, config)
@@ -542,7 +542,7 @@ func decodeLayer(layer Layer, data []byte, config *Config) ([]string, error) {
 	}
 	var warnings []string
 	for _, key := range unknown {
-		warnings = append(warnings, key+" is not a setting this goreview knows (from a newer one?): ignored")
+		warnings = append(warnings, key+" is not a setting this grasp knows (from a newer one?): ignored")
 	}
 	return warnings, decode(data, config, unknown == nil)
 }

@@ -3,8 +3,8 @@ package codeview
 import (
 	"math"
 
-	"github.com/wolfgarnet/goreview/diff"
-	"github.com/wolfgarnet/goreview/review"
+	"github.com/wolfgarnet/codegrasp/diff"
+	"github.com/wolfgarnet/codegrasp/review"
 )
 
 // Request asks the host to navigate from an identifier: to its definition,
