@@ -558,8 +558,6 @@ and edges; goreview and the Mermaid parser only build them.
   with `requests.directory` to put them in the repository.
 - Should answers ever leave `.git/goreview/`, for example committed as
   docs?
-- Keys: `M`, `O`, `o`, `R`, `G`, `m` are proposed. Each phase checks
-  they are free in browse and review.
 
 ## Revision history
 - v1 (2026-12-27): spec written. Go first.
@@ -588,3 +586,6 @@ and edges; goreview and the Mermaid parser only build them.
   first open question; `goreview HEAD` reviews the uncommitted changes.
 - v16 (2026-12-28): pixframe pinned with sequence diagrams, Shift+wheel
   sideways, and a zoomed diagram moving the text.
+- v17 (2026-12-28): the keys question dropped: every phase is built,
+  `m`'s clash with the notes export settled by moving the export to
+  `E`.
