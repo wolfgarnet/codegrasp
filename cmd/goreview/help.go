@@ -38,7 +38,7 @@ var keySections = []help.Section{
 	{Name: "Notes and copying", Keys: []help.Key{
 		{Key: "c", Does: "write or edit the note on the change, or on the selected lines"},
 		{Key: "E", Does: "export every note as Markdown: copied, and written to .git/goreview/notes.md"},
-		{Key: "m", Does: "a Markdown file rendered, its flowcharts drawn, or its diff again"},
+		{Key: "m", Does: "a Markdown file rendered, its flowcharts and sequence diagrams drawn, or its diff again"},
 		{Key: "ctrl+c", Does: "copy the selection, or with none the change in focus"},
 		{Key: "ctrl+shift+c", Does: "copy the change in focus as Markdown, with its note"},
 		{Key: "drag", Does: "select text"},
@@ -83,9 +83,9 @@ var keySections = []help.Section{
 		{Key: "M", Does: "the marks and notes in place of the tree, by tag; a click goes to one, or on a tag shows its files; again or esc, the tree"},
 		{Key: "R", Does: "a change request on the selection; with none, the requests in place of the tree, by status, each with its targets"},
 		{Key: "O / o", Does: "the outline of the module, by package / of the Go file on show, in place of the tree; again or esc, the tree"},
-		{Key: "G", Does: "the call graph of the function under the mouse, or the marked line: callers and callees two steps each way; + − depth, a double click centres a function, Enter or Ctrl+click goes to it, a right-click shows what can be done with it"},
+		{Key: "G", Does: "the call graph of the function under the mouse, or the marked line: callers and callees two steps each way; + − depth, a double click centres a function, Enter or Ctrl+click goes to it, a right-click shows what can be done with it; Ctrl+wheel zooms, Shift+wheel moves sideways"},
 		{Key: "I / T", Does: "the graph of the module's imports / of the types of the package on show: embedding and implements"},
-		{Key: "m", Does: "a Markdown file rendered, its flowcharts drawn, or as its source; a link to a file of the repository opens it"},
+		{Key: "m", Does: "a Markdown file rendered, its flowcharts and sequence diagrams drawn, or as its source; a link to a file of the repository opens it; over a diagram, Ctrl+wheel zooms and Shift+wheel moves sideways"},
 	}},
 	{Name: "Activity", Keys: []help.Key{
 		{Key: "A", Does: "what the team did over time: commits, lines, files, active days, pull requests and reviews per person"},
