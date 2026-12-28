@@ -1,17 +1,24 @@
 # codegrasp
 
-Run as `grasp`. A desktop tool for reviewing code changes, made for reviewing AI-written code.
-It shows each changed file whole, folds the unchanged code around every
-change, and lets you check changes off one by one. Checks survive restarts and
-new commits, so after a fix only the changes that changed need another look.
+A desktop tool for getting to grips with a codebase, run as `grasp`: read
+it, understand it, and review what changes in it, AI-written code
+included. It works on any git repository.
 
-- Works on any git repository.
-- Notes on changes, or on any lines you select, export as Markdown, to hand
-  back to the author.
-- Go code gets go-to-definition, find-references, implementations, callers
+- **Browse:** the files as a tree, any file whole, the history of the
+  branch or of one file, and each commit's change. Markdown shows rendered,
+  its Mermaid flowcharts, sequence diagrams and charts drawn.
+- **Review:** each changed file whole, the unchanged code around every
+  change folded, and the changes checked off one by one. Checks survive
+  restarts and new commits, so after a fix only the changes that changed
+  need another look. GitHub pull requests open the same way.
+- **Notes and change requests:** on changes, or on any lines you select,
+  exported as Markdown to hand back to the author or to an agent.
+- **Go code:** go-to-definition, find-references, implementations, callers
   and callees, an outline of the module, and graphs of calls, imports and
   types.
-- Ask an AI agent (Claude, Codex, Gemini) about a change.
+- **AI agents** (Claude, Codex, Gemini): ask about code or a change, have
+  changes grouped by what they do, and drafts of change requests.
+- **Activity:** what a team did, commits per person and period, as charts.
 
 ## Install
 
@@ -209,8 +216,8 @@ package on show: what embeds what, and, dashed, what implements which
 interface. Drag to pan, Ctrl+wheel to zoom, Shift+wheel to move sideways,
 `f` to fit, Escape to close.
 
-A Markdown file shows rendered, its Mermaid flowcharts and sequence
-diagrams drawn; `m` shows
+A Markdown file shows rendered, its Mermaid flowcharts, sequence
+diagrams, pies and xycharts drawn; `m` shows
 its source, and again rendered. In a review it shows its diff, and `m`
 the file as it is after the change, rendered. A link to another file of the repository
 opens it, at the line when it names one (`calls.go:42`, `#L42`). The
