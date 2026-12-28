@@ -127,19 +127,21 @@ func (app *app) newGrouper(face *text.Face, checksPath string) {
 	app.view.OnGroupZoom = app.zoomGroups
 	app.view.OnGroupOverview = app.openGroupOverview
 
-	grouper.byFile = app.newButton(face, "By file", "List the changed files. g switches between files and groups.", func() { app.showByGroup(false) })
-	grouper.byRows = app.newButton(face, "By group", "List the changes in groups by what they do. g switches; Shift+G asks the AI to group them.", func() { app.showByGroup(true) })
+	// The toggle row is the left pane's, and zooms with it.
+	left := app.leftFace()
+	grouper.byFile = app.newButton(left, "By file", "List the changed files. g switches between files and groups.", func() { app.showByGroup(false) })
+	grouper.byRows = app.newButton(left, "By group", "List the changes in groups by what they do. g switches; Shift+G asks the AI to group them.", func() { app.showByGroup(true) })
 	buttons := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout(
 		widget.RowLayoutOpts.Spacing(int(4 * scale)),
 	)))
 	grouper.zoom = widget.NewText(
-		widget.TextOpts.Text("", face, theme.Dim),
+		widget.TextOpts.Text("", left, theme.Dim),
 		widget.TextOpts.Padding(&widget.Insets{Left: int(6 * scale), Top: int(3 * scale)}),
 	)
-	overview := app.newButton(face, "Overview", "Every group at a glance: its changes, the lines they touch and how many are checked. o does the same.", app.openGroupOverview)
+	overview := app.newButton(left, "Overview", "Every group at a glance: its changes, the lines they touch and how many are checked. o does the same.", app.openGroupOverview)
 	buttons.AddChild(grouper.byFile, grouper.byRows, overview, grouper.zoom)
 	grouper.line = widget.NewText(
-		widget.TextOpts.Text("", face, theme.Dim),
+		widget.TextOpts.Text("", left, theme.Dim),
 		widget.TextOpts.Padding(&widget.Insets{Left: int(2 * scale), Top: int(3 * scale)}),
 	)
 	grouper.toggle = widget.NewContainer(

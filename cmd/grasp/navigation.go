@@ -382,7 +382,7 @@ func (app *app) closeReferences() {
 }
 
 func (app *app) newReferenceList(face *text.Face) *widget.List {
-	return app.kit.List(0,
+	return app.belowKit().List(0,
 		func(entry any) string { return app.referenceLabel(entry.(*referenceRow)) },
 		func(entry any) { app.pickReference(entry.(*referenceRow)) },
 		widget.ListOpts.AllowReselect(),

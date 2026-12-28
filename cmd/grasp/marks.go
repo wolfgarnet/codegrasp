@@ -117,7 +117,7 @@ func (app *app) toggleMarks() {
 	}
 	browser.history, browser.outline, browser.requests = nil, nil, nil
 	browser.marks = &marksPane{}
-	browser.marks.list = app.kit.List(0,
+	browser.marks.list = app.leftKit().List(0,
 		func(entry any) string { return app.markLabel(entry.(*markRow)) },
 		func(entry any) { app.pickMark(entry.(*markRow)) },
 		widget.ListOpts.AllowReselect(),

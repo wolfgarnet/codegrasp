@@ -68,7 +68,7 @@ func (app *app) newDiscussionPanel(face *text.Face) {
 		widget.TextOpts.Text("", face, theme.Dim),
 		widget.TextOpts.Padding(&widget.Insets{Left: int(10 * scale), Top: int(4 * scale), Bottom: int(4 * scale)}),
 	)
-	panel.list = app.kit.List(0,
+	panel.list = app.belowKit().List(0,
 		func(entry any) string { return entry.(*discussionEntry).line(time.Now()) },
 		func(entry any) { app.selectDiscussion(entry.(*discussionEntry)) },
 		widget.ListOpts.AllowReselect(),
@@ -87,7 +87,7 @@ func (app *app) newDiscussionPanel(face *text.Face) {
 	panel.area = widget.NewTextArea(
 		widget.TextAreaOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.MinSize(0, int(60*scale)))),
 		widget.TextAreaOpts.ScrollContainerImage(&widget.ScrollContainerImage{Idle: detail, Disabled: detail, Mask: detail}),
-		widget.TextAreaOpts.SliderParams(app.kit.SliderParams()),
+		widget.TextAreaOpts.SliderParams(app.belowKit().SliderParams()),
 		widget.TextAreaOpts.ShowVerticalScrollbar(),
 		widget.TextAreaOpts.VerticalScrollMode(widget.ScrollBeginning),
 		widget.TextAreaOpts.FontFace(face),

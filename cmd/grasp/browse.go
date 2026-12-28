@@ -242,12 +242,12 @@ func (app *app) newBrowser(revision string) (*browser, error) {
 	}
 	browser.placeholder = &widgets.FixedHeight{Container: widget.NewContainer()}
 	browser.heading = widget.NewText(
-		widget.TextOpts.Text("", app.face, app.theme.Dim),
+		widget.TextOpts.Text("", app.leftFace(), app.theme.Dim),
 		widget.TextOpts.Padding(&widget.Insets{Left: int(10 * app.scale), Top: int(4 * app.scale), Bottom: int(4 * app.scale)}),
 	)
 	browser.newHeadingRow(app)
 	app.newCommitBanner(browser)
-	browser.list = app.kit.List(0,
+	browser.list = app.leftKit().List(0,
 		func(entry any) string { return app.treeLabel(entry.(*browseRow)) },
 		func(entry any) {
 			if browser.following {

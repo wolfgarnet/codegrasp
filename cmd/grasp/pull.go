@@ -149,18 +149,20 @@ func (app *app) usePull(directory string, folder string, opened github.Opened, d
 	bar.AddChild(pull.banner)
 	app.banner.AddChild(bar)
 
+	// The description and the pull request list are the panel below's.
+	below := app.belowFace()
 	title := widget.NewText(
-		widget.TextOpts.Text("Description — i or Escape closes", face, theme.Dim),
+		widget.TextOpts.Text("Description — i or Escape closes", below, theme.Dim),
 		widget.TextOpts.Padding(&widget.Insets{Left: int(10 * scale), Top: int(4 * scale), Bottom: int(4 * scale)}),
 	)
 	background := image.NewNineSliceColor(theme.Background)
 	pull.area = widget.NewTextArea(
 		widget.TextAreaOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.MinSize(0, int(60*scale)))),
 		widget.TextAreaOpts.ScrollContainerImage(&widget.ScrollContainerImage{Idle: background, Disabled: background, Mask: background}),
-		widget.TextAreaOpts.SliderParams(app.kit.SliderParams()),
+		widget.TextAreaOpts.SliderParams(app.belowKit().SliderParams()),
 		widget.TextAreaOpts.ShowVerticalScrollbar(),
 		widget.TextAreaOpts.VerticalScrollMode(widget.ScrollBeginning),
-		widget.TextAreaOpts.FontFace(face),
+		widget.TextAreaOpts.FontFace(below),
 		widget.TextAreaOpts.FontColor(theme.Text),
 		widget.TextAreaOpts.TextPadding(widget.Insets{Left: int(10 * scale), Right: int(10 * scale), Top: int(6 * scale), Bottom: int(6 * scale)}),
 		widget.TextAreaOpts.ProcessBBCode(true),
@@ -175,10 +177,10 @@ func (app *app) usePull(directory string, folder string, opened github.Opened, d
 	container.AddChild(title, pull.area)
 	pull.description = widgets.NewResizable(container, int(320*scale), scale, &app.theme.Theme)
 
-	app.newPullList(face)
+	app.newPullList(below)
 	app.newSendPanel(face)
 	app.newReplyEditor(face)
-	app.newDiscussionPanel(face)
+	app.newDiscussionPanel(below)
 	app.view.OnSendReview = app.openSend
 	app.view.OnDescription = app.toggleDescription
 	app.view.OnDiscussion = app.toggleDiscussion

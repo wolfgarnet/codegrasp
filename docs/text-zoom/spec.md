@@ -1,6 +1,6 @@
 # Text zoom
 
-Status: **phase 2 done**. Phases wait for
+Status: **phase 3 done**. Phases wait for
 confirmation.
 
 ## Goal
@@ -74,6 +74,41 @@ under the mouse zooms, the others stay. Today the size is
 - The help and the README say the keys.
 - Tests: each pane zooming alone; the pane under the mouse chosen; the
   focus when the mouse is out; over a diagram the diagram zooms.
+- **Built:**
+  - Three more `widgets.Zoom`s over the app's kit, made with it: the
+    left pane's ("List"), the panel below's ("Panel"), and rendered
+    Markdown's ("Markdown"). Each pane's lists, texts, buttons and
+    documents are built with its zoom's kit and face, and its
+    container is laid out again at a change.
+  - The left pane: the file list, the commit picker, the files/groups
+    toggle, and in browse the tree, the history, the outline, the
+    marks and the requests. The list's character width is measured
+    again, so its boxes and fitting follow.
+  - The panel below: the AI panel and its answers, the references,
+    the discussion, the pull request list and description, a change
+    request. Text areas are set again at a change, as after a theme.
+  - Rendered Markdown in the code's place zooms on its own; over a
+    flowchart or sequence diagram, in it or in an answer, Ctrl+wheel
+    is the diagram's.
+  - Differs: with the mouse out of the window the keys zoom the code
+    (or the Markdown in its place), not the pane with the focus:
+    grasp's keys all go to the code view, so that is the focus.
+  - Differs: paddings and the left pane's width stay as built; the
+    text and the rows grow.
+  - Not zoomed: what sits above or beside the code (the pull
+    request's banner, the group header, the note and reply editors)
+    and the full pages (settings, theme editor, activity, graphs).
+  - Tests: each pane alone and its notice; the list measured again;
+    the pane at a point, out of the window, and nothing there; over
+    a diagram its own zoom, elsewhere the text (checked to fail
+    without the diagram check).
+  - Found in use: a panel dragged small and zoomed in drew its
+    document up over the code. Its title and buttons outgrew it, and
+    the grid gave the stretched document a negative height, which a
+    rectangle turns into one reaching up. The ebitenui fork now gives
+    a stretched cell no room instead (`7994d54`), through pixframe's
+    `f2d5e89`. Such a panel now shows no document, its buttons past
+    its bottom edge, until dragged taller.
 
 ### Phase 4: remembered (if wanted)
 - Each kind of pane's zoom kept for the user, in every repository, in
@@ -105,3 +140,5 @@ under the mouse zooms, the others stay. Today the size is
   framework part in pixframe's own spec.
 - v2 (2026-12-28): phase 2 built; the pin brought a tag colour, which
   follows accent.
+- v3 (2026-12-28): phase 3 built; with the mouse out, the keys zoom
+  the code; a grid's stretched row no longer reaches up over others.

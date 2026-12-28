@@ -177,7 +177,7 @@ func (app *app) newAskPanel(face *text.Face, agent ask.Agent, agentErr error) {
 	background := image.NewNineSliceColor(theme.Background)
 	// Answers are Markdown: their flowcharts drawn, their links to the
 	// repository's files followed.
-	panel.document = document.New(app.kit)
+	panel.document = document.New(app.belowKit())
 	panel.document.OnLink = func(target string) { app.openLink("", target) }
 	panel.document.Style = app.markdownStyle
 	buttons := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout(

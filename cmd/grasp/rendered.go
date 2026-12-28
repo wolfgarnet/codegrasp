@@ -65,7 +65,7 @@ func (app *app) syncMarkdown() {
 	shown := app.rendered
 	if wanted {
 		if shown == nil {
-			shown = &renderedMarkdown{document: document.New(app.kit)}
+			shown = &renderedMarkdown{document: document.New(app.markdownZoom.Kit())}
 			shown.document.OnLink = func(target string) { app.openLink(shown.path, target) }
 			shown.document.Style = app.markdownStyle
 			app.rendered = shown

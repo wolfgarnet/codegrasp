@@ -201,14 +201,14 @@ func main() {
 	app.view.OnReload = app.reload
 	app.face = &listFace
 	app.window.Face = &listFace
-	app.newCommitPicker(&listFace)
+	app.newCommitPicker(app.leftFace())
 	app.view.OnStepCommit = app.stepCommit
 	agent, agentErr := ask.Choose(settings.AI.Agent, settings.AI.Command, exec.LookPath)
-	app.newAskPanel(&listFace, agent.WithEnvironment(settings.AI.Environment), agentErr)
+	app.newAskPanel(app.belowFace(), agent.WithEnvironment(settings.AI.Environment), agentErr)
 	app.view.OnAsk = app.startAsk
 	app.clipboard = clip.Open()
 	app.view.OnCopy = app.copyToClipboard
-	app.newNavigator(*directory, &listFace)
+	app.newNavigator(*directory, app.belowFace())
 	app.notes = checks
 	if answers, err := store.OpenAnswers(store.AnswersPath(checksPath)); err != nil {
 		report.Warnings = append(report.Warnings, err.Error()+" (answers won't be kept)")
@@ -307,6 +307,10 @@ type app struct {
 	// codeZoom is the code view's own text size, by Ctrl+wheel and
 	// Ctrl+= − 0 over it.
 	codeZoom *widgets.Zoom
+	// leftZoom, belowZoom and markdownZoom are the other panes' own:
+	// the left pane, the panels below, and Markdown rendered in the
+	// code's place.
+	leftZoom, belowZoom, markdownZoom *widgets.Zoom
 	// banner is the row above the code: the pull request's header, or empty.
 	banner *widget.Container
 	// notices are the window's notice and problem; the code view draws
@@ -452,7 +456,7 @@ func newApp(reviewed *review.Review, codeFace *text.GoTextFace, listFace *text.F
 	result.view = codeview.New(reviewed, codeFace, scale, viewSettings)
 	result.newCodeZoom(codeFace)
 	result.view.Notices = result.notices
-	result.list = result.newFileList(listFace)
+	result.list = result.newFileList(result.leftFace())
 
 	result.setEntries(reviewed)
 
@@ -519,6 +523,8 @@ func newApp(reviewed *review.Review, codeFace *text.GoTextFace, listFace *text.F
 	panes.AddChild(widgets.NewSideWidth(result.left, int(380*scale), int(6*scale), scale, &result.theme.Theme))
 	panes.AddChild(result.right)
 	root.AddChild(panes, result.below)
+	result.leftZoom.Part(result.left)
+	result.belowZoom.Part(result.below)
 	// Tab is the text editors' own (it types a tab), not a move between
 	// widgets: nothing in the window is reached by Tab.
 	result.ui = &ebitenui.UI{Container: root, DisableDefaultFocus: true}

@@ -21,6 +21,7 @@ func (app *app) startTheme(theme themes.Theme) {
 	app.theme = app.palette.Live()
 	// The parts draw with the lists' face; Go Mono, so it is monospaced too.
 	app.kit = widgets.Kit{Theme: &app.theme.Theme, Scale: app.scale, Text: app.face}
+	app.newPaneZooms() // over the kit: the panes are built with theirs
 }
 
 // switchTheme colours the window with another theme, keeping everything
@@ -31,6 +32,12 @@ func (app *app) switchTheme(theme themes.Theme) {
 	if app.view != nil {
 		app.view.SetTheme(theme)
 	}
+	app.refreshTexts()
+}
+
+// refreshTexts sets again the texts made with their colours or wrapped
+// at their size written in: after a theme or a zoom changes.
+func (app *app) refreshTexts() {
 	if app.asker != nil {
 		app.asker.dirty = true
 	}

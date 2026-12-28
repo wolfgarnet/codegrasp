@@ -100,7 +100,7 @@ func (app *app) toggleOutline(file bool) {
 		return
 	}
 	pane := &outlinePane{file: wanted, open: map[string]bool{}, symbols: symbols}
-	pane.list = app.kit.List(0,
+	pane.list = app.leftKit().List(0,
 		func(entry any) string { return app.outlineLabel(entry.(*outlineRow)) },
 		func(entry any) { app.pickOutline(entry.(*outlineRow)) },
 		widget.ListOpts.AllowReselect(),

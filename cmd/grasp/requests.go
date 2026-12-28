@@ -218,7 +218,7 @@ func (app *app) toggleRequests() {
 	}
 	browser.history, browser.outline, browser.marks = nil, nil, nil
 	browser.requests = &requestsPane{}
-	browser.requests.list = app.kit.List(0,
+	browser.requests.list = app.leftKit().List(0,
 		func(entry any) string { return app.requestLabel(entry.(*requestRow)) },
 		func(entry any) { app.pickRequest(entry.(*requestRow)) },
 		widget.ListOpts.AllowReselect(),
@@ -348,16 +348,16 @@ func (app *app) newRequestPanel() {
 	panel := &requestPanel{}
 	app.requester = panel
 	panel.title = widget.NewText(
-		widget.TextOpts.Text("", app.face, theme.Dim),
+		widget.TextOpts.Text("", app.belowFace(), theme.Dim),
 		widget.TextOpts.Padding(&widget.Insets{Left: int(10 * scale), Top: int(4 * scale), Bottom: int(4 * scale)}),
 	)
 	background := image.NewNineSliceColor(theme.Background)
 	panel.area = widget.NewTextArea(
 		widget.TextAreaOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.MinSize(0, int(60*scale)))),
 		widget.TextAreaOpts.ScrollContainerImage(&widget.ScrollContainerImage{Idle: background, Disabled: background, Mask: background}),
-		widget.TextAreaOpts.SliderParams(app.kit.SliderParams()),
+		widget.TextAreaOpts.SliderParams(app.belowKit().SliderParams()),
 		widget.TextAreaOpts.ShowVerticalScrollbar(),
-		widget.TextAreaOpts.FontFace(app.face),
+		widget.TextAreaOpts.FontFace(app.belowFace()),
 		widget.TextAreaOpts.FontColor(theme.Text),
 		widget.TextAreaOpts.TextPadding(widget.Insets{Left: int(10 * scale), Right: int(10 * scale), Top: int(6 * scale), Bottom: int(6 * scale)}),
 		widget.TextAreaOpts.ProcessBBCode(true),
@@ -367,11 +367,11 @@ func (app *app) newRequestPanel() {
 		widget.RowLayoutOpts.Padding(&widget.Insets{Left: int(10 * scale), Top: int(4 * scale), Bottom: int(4 * scale)}),
 	)))
 	buttons.AddChild(
-		app.newButton(app.face, "Copy", "Copy the request, as its file reads, for any agent.", app.copyRequest),
-		app.newButton(app.face, "Send to agent", "Run requests.command on the request: an agent that edits the files.", app.sendRequest),
-		app.newButton(app.face, "Done", "Mark the request done.", func() { app.setRequestStatus(requests.Done) }),
-		app.newButton(app.face, "Drop", "Mark the request dropped.", func() { app.setRequestStatus(requests.Dropped) }),
-		app.newButton(app.face, "Reopen", "Mark the request open again.", func() { app.setRequestStatus(requests.Open) }),
+		app.newButton(app.belowFace(), "Copy", "Copy the request, as its file reads, for any agent.", app.copyRequest),
+		app.newButton(app.belowFace(), "Send to agent", "Run requests.command on the request: an agent that edits the files.", app.sendRequest),
+		app.newButton(app.belowFace(), "Done", "Mark the request done.", func() { app.setRequestStatus(requests.Done) }),
+		app.newButton(app.belowFace(), "Drop", "Mark the request dropped.", func() { app.setRequestStatus(requests.Dropped) }),
+		app.newButton(app.belowFace(), "Reopen", "Mark the request open again.", func() { app.setRequestStatus(requests.Open) }),
 	)
 	container := widget.NewContainer(
 		widget.ContainerOpts.BackgroundImage(image.NewNineSliceColor(theme.HeaderBackground)),

@@ -80,7 +80,7 @@ func (app *app) openHistory(path bool) {
 		// Without them the history still reads: the counts are a help.
 		history.counts, _ = browse.LineCounts(browser.top, browser.revision, wanted)
 	}
-	history.list = app.kit.List(0,
+	history.list = app.leftKit().List(0,
 		func(entry any) string { return app.historyLabel(history, entry.(*historyRow)) },
 		func(entry any) {
 			row := entry.(*historyRow)
