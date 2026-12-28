@@ -71,6 +71,7 @@ var roleDefaults = map[string]string{
 	"matchText":         "note",
 	"border":            "tickChecked",
 	"tooltipBackground": "foldBackground",
+	"tag":               "accent",
 }
 
 // RoleDefaults are the colours the window's roles follow; see look.Roled.

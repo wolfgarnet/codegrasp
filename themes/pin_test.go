@@ -73,6 +73,7 @@ var pinnedRoles = map[string]string{
 	"highlight":         "fresh",
 	"border":            "tickChecked",
 	"tooltipBackground": "foldBackground",
+	"tag":               "accent",
 }
 
 // TestBuiltinThemesArePinned keeps every colour name, and every colour of

@@ -185,6 +185,9 @@ func AddTheme(layers []Layer, index int, name string, base string, theme themes.
 			continue // a role left out keeps following its colour
 		}
 		colour, _ := theme.Colour(colourName)
+		if colour == nil {
+			continue // unset, as a role newer than the theme: it keeps its fallback
+		}
 		if kind, ok := strings.CutPrefix(colourName, "syntax."); ok {
 			// Only the kinds it colours: a later kind it leaves out shows
 			// as each span's fallback, which one colour can't copy.

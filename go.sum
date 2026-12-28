@@ -70,6 +70,8 @@ github.com/wolfgarnet/pixframe v0.0.0-20261228090342-5a3e57ab52b2 h1:dud15+TdzDt
 github.com/wolfgarnet/pixframe v0.0.0-20261228090342-5a3e57ab52b2/go.mod h1:NEAjllog1H/mJfP4dP5Zn+U4XXNO3EjTqZtbks2wEX0=
 github.com/wolfgarnet/pixframe v0.0.0-20261228092616-649991c51291 h1:FvAfJk91YleQ+0U0T8RDE+akJUtg9S4otrVm6/1huW4=
 github.com/wolfgarnet/pixframe v0.0.0-20261228092616-649991c51291/go.mod h1:NEAjllog1H/mJfP4dP5Zn+U4XXNO3EjTqZtbks2wEX0=
+github.com/wolfgarnet/pixframe v0.0.0-20261228110318-7932c326870e h1:HlEG93rk96ytZu+MyyIAA8symtsI52lIVZjlf1czT6Y=
+github.com/wolfgarnet/pixframe v0.0.0-20261228110318-7932c326870e/go.mod h1:NEAjllog1H/mJfP4dP5Zn+U4XXNO3EjTqZtbks2wEX0=
 golang.design/x/clipboard v0.7.0 h1:4Je8M/ys9AJumVnl8m+rZnIvstSnYj1fvzqYrU3TXvo=
 golang.design/x/clipboard v0.7.0/go.mod h1:PQIvqYO9GP29yINEfsEn5zSQKAz3UgXmZKzDA6dnq2E=
 golang.org/x/exp v0.0.0-20250305212735-054e65f0b394 h1:nDVHiLt8aIbd/VzvPWN6kSOPE7+F/fNFDSXLVYkE/Iw=
