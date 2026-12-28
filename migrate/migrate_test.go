@@ -94,8 +94,9 @@ func TestOldAndNewTogether(t *testing.T) {
 	run(t, fixture.repository, "update-ref", newRefs+"pr/7/seen", fixture.commit)
 	told, err := Run(fixture.repository, fixture.user)
 	require.NoError(t, err)
-	assert.Contains(t, told, ".git/goreview is left alone: .git/grasp is used")
-	assert.Contains(t, told, filepath.Join(fixture.user, "goreview")+" is left alone: "+filepath.Join(fixture.user, "grasp")+" is used")
+	assert.Contains(t, told, ".git/goreview is left alone: .git/grasp is used; delete .git/goreview to stop this notice")
+	old := filepath.Join(fixture.user, "goreview")
+	assert.Contains(t, told, old+" is left alone: "+filepath.Join(fixture.user, "grasp")+" is used; delete "+old+" to stop this notice")
 	checks, err := os.ReadFile(filepath.Join(fixture.common, newName, "checks.json"))
 	require.NoError(t, err)
 	assert.Equal(t, `{"new":true}`, string(checks), "the new used")
@@ -135,6 +136,49 @@ func TestTwoAtOnce(t *testing.T) {
 	assert.FileExists(t, filepath.Join(fixture.common, newName, "checks.json"))
 	assert.NoDirExists(t, filepath.Join(fixture.common, oldName))
 	assert.Equal(t, fixture.commit, run(t, fixture.repository, "rev-parse", newRefs+"pr/7/head"))
+}
+
+// A folder under pr/ that isn't a worktree is said, the start goes on,
+// and the worktrees that are fine are repaired.
+func TestBadWorktreeFolder(t *testing.T) {
+	fixture := newFixture(t)
+	write(t, filepath.Join(fixture.common, oldName, "pr", "8", "stray.txt"), "not a worktree")
+	// A listed worktree whose folder is broken: git can't repair it.
+	run(t, fixture.repository, "worktree", "add", "-q", "--detach", filepath.Join(fixture.common, oldName, "pr", "9"), fixture.commit)
+	require.NoError(t, os.Remove(filepath.Join(fixture.common, oldName, "pr", "9", ".git")))
+	told, err := Run(fixture.repository, fixture.user)
+	require.NoError(t, err, "the checks moved: a worktree is no reason to stop")
+	assert.Contains(t, told, "Moved .git/goreview to .git/grasp")
+	repaired := false
+	for _, said := range told {
+		if strings.HasPrefix(said, "Couldn't repair the worktree "+filepath.Join(fixture.common, newName, "pr", "9")) {
+			repaired = true
+		}
+	}
+	assert.True(t, repaired, "the broken one said: %v", told)
+	worktree := filepath.Join(fixture.common, newName, "pr", "7")
+	assert.Equal(t, fixture.commit, run(t, worktree, "rev-parse", "HEAD"), "the good one works")
+	assert.FileExists(t, filepath.Join(fixture.common, newName, "pr", "8", "stray.txt"))
+}
+
+// A start stopped after the move and before the repair: the next one
+// repairs the worktrees.
+func TestRepairOnALaterStart(t *testing.T) {
+	fixture := newFixture(t)
+	require.NoError(t, os.Rename(filepath.Join(fixture.common, oldName), filepath.Join(fixture.common, newName)))
+	told, err := Run(fixture.repository, fixture.user)
+	require.NoError(t, err)
+	assert.NotContains(t, told, "Moved .git/goreview to .git/grasp", "already moved")
+	worktree := filepath.Join(fixture.common, newName, "pr", "7")
+	assert.Contains(t, run(t, fixture.repository, "worktree", "list"), worktree)
+	assert.NotContains(t, run(t, fixture.repository, "worktree", "list"), filepath.Join(fixture.common, oldName))
+	assert.Equal(t, fixture.commit, run(t, worktree, "rev-parse", "HEAD"))
+}
+
+func TestOutsideARepository(t *testing.T) {
+	told, err := Run(t.TempDir(), "")
+	assert.NoError(t, err, "nothing to move, and nothing to say about it")
+	assert.Empty(t, told)
 }
 
 func TestNothingToMove(t *testing.T) {

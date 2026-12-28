@@ -29,7 +29,9 @@ const (
 func Run(directory string, userConfig string) ([]string, error) {
 	output, err := git(directory, "rev-parse", "--path-format=absolute", "--git-common-dir")
 	if err != nil {
-		return nil, fmt.Errorf("finding the git directory: %w", err)
+		// Not a repository: nothing of one to move, and what starts next
+		// says what is wrong.
+		return nil, nil
 	}
 	common := strings.TrimSpace(output)
 	var told []string
@@ -46,12 +48,10 @@ func Run(directory string, userConfig string) ([]string, error) {
 	}
 	if said != "" {
 		told = append(told, said)
-		if strings.HasPrefix(said, "Moved") {
-			if err := repairWorktrees(directory, filepath.Join(common, newName, "pr")); err != nil {
-				return told, err
-			}
-		}
 	}
+	// Every start, not only the one that moved: a start stopped before
+	// the repair would leave git thinking the worktrees gone.
+	told = append(told, repairWorktrees(directory, filepath.Join(common, oldName), filepath.Join(common, newName))...)
 	if userConfig != "" {
 		said, err := moveFolder(filepath.Join(userConfig, oldName), filepath.Join(userConfig, newName), "")
 		if err != nil {
@@ -82,7 +82,8 @@ func moveFolder(old string, new string, shown string) (string, error) {
 		return "", err
 	}
 	if newThere {
-		return fmt.Sprintf("%s is left alone: %s is used", oldShown, newShown), nil
+		// Said every start, as it stays so until the old one is deleted.
+		return fmt.Sprintf("%s is left alone: %s is used; delete %s to stop this notice", oldShown, newShown, oldShown), nil
 	}
 	if err := os.Rename(old, new); err != nil {
 		if movedThere, _ := exists(new); movedThere {
@@ -133,28 +134,34 @@ func moveRefs(directory string) (int, error) {
 }
 
 // repairWorktrees tells git where the pull requests' worktrees are now:
-// it keeps each one's path, and a moved one is lost to it until repaired.
-func repairWorktrees(directory string, folder string) error {
-	entries, err := os.ReadDir(folder)
-	if errors.Is(err, fs.ErrNotExist) {
-		return nil
-	}
+// git keeps each one's path, and one still listed at its old place,
+// under old, is lost to it until repaired at its place under new. Each
+// is repaired on its own, so one that can't be leaves the rest working;
+// it is said, not an error, as the checks moved fine.
+func repairWorktrees(directory string, old string, new string) []string {
+	output, err := git(directory, "worktree", "list", "--porcelain")
 	if err != nil {
-		return fmt.Errorf("reading %s: %w", folder, err)
+		return []string{"Couldn't list the worktrees to repair them: " + err.Error()}
 	}
-	arguments := []string{"worktree", "repair"}
-	for _, entry := range entries {
-		if entry.IsDir() {
-			arguments = append(arguments, filepath.Join(folder, entry.Name()))
+	var told []string
+	for _, line := range strings.Split(output, "\n") {
+		listed, found := strings.CutPrefix(line, "worktree ")
+		if !found {
+			continue
+		}
+		rest, under := strings.CutPrefix(listed, old+string(filepath.Separator))
+		if !under {
+			continue
+		}
+		moved := filepath.Join(new, rest)
+		if there, _ := exists(moved); !there {
+			continue
+		}
+		if _, err := git(directory, "worktree", "repair", moved); err != nil {
+			told = append(told, "Couldn't repair the worktree "+moved+": "+err.Error())
 		}
 	}
-	if len(arguments) == 2 {
-		return nil
-	}
-	if _, err := git(directory, arguments...); err != nil {
-		return fmt.Errorf("repairing the pull requests' worktrees: %w", err)
-	}
-	return nil
+	return told
 }
 
 // exists says a path is there; an error other than its absence is one.

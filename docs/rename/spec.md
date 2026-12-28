@@ -64,56 +64,49 @@ new name says understanding code, in any repository.
 ### Phase 2: data and settings move
 - New places:
   - `.git/grasp/`: checks, notes, answers, requests, recent, the
-    private settings and the lock.
+    private settings, the locks and the pull requests' worktrees.
   - `~/.config/grasp/`: the user's settings.
   - `.grasp.yaml` / `.grasp.yml`: the repository's.
-- Carried over on start:
-  - `.git/goreview/` with no `.git/grasp/` is renamed to it: one
-    rename in the same folder, so all or nothing, under the lock. A
-    notice says so once.
-  - `~/.config/goreview/` with no `~/.config/grasp/` is renamed too.
-  - `.goreview.yaml` is committed in other repositories, so it isn't
-    moved: it is read when there is no `.grasp.yaml`, and the settings
-    page says to rename it.
-  - Both old and new there: the new is used, and a notice says the old
-    is left alone.
-- Every text naming the old places names the new.
-- The refs `refs/goreview/pr/<n>/` become `refs/grasp/pr/<n>/`: a
-  pull request fetched before is fetched again under the new refs, and
-  `pr -prune` removes the old ones too.
-- **Built:**
-  - `migrate.Run(directory, userConfig)` runs first thing at start,
-    before the settings are read. Its notices go to stderr and, once,
-    to the window. An error stops the start, saying nothing was lost:
-    reading an empty set where the checks failed to move would look
-    like they were gone.
-  - The refs are moved, not fetched again: `refs/goreview/pr/<n>/seen`
-    holds what was seen of a pull request, which fetching can't bring
-    back. One `git update-ref --stdin` transaction moves them all or
-    none.
-  - The pull requests' worktrees in `.git/grasp/pr/<n>` are repaired
-    with `git worktree repair` after the move: git keeps each
-    worktree's path, and loses a moved one until told.
-  - No lock: the locks are files inside the folder that moves. Each
-    step is safe to run twice instead: a window that loses the race to
-    rename finds the new folder there and the old gone, and a ref
-    transaction that fails because the refs have gone is taken as
-    done. A test runs two at once.
-  - `Layer.Renamed` marks a repository file read under its old name;
-    the settings page adds "· rename it .grasp.yml" to its line.
-  - The README, the sample's header and CLAUDE.md say the new places,
-    and that the old ones are carried over.
-- `grasp.sample.yaml`'s header and the README's settings section say
-  the new places and that the old ones are carried over.
-- Tests, in throwaway repositories and folders:
-  - each old place moved, with its files intact;
-  - an old and a new together, the new used and the old untouched;
-  - a rename that fails (a file in the way) leaves both as they were
-    and says why;
-  - a repository's `.goreview.yaml` read, and `.grasp.yaml` winning
-    over it;
-  - a second window starting at once: the lock makes one move it, the
-    other read what was moved.
+  - `refs/grasp/pr/<n>/`: the pull requests' refs.
+- `migrate.Run(directory, userConfig)` runs first thing at start,
+  before the settings are read, and moves:
+  - the refs under `refs/goreview/`, in one `git update-ref --stdin`
+    transaction, all or none. Moved, not fetched again:
+    `refs/goreview/pr/<n>/seen` holds what was seen of a pull request,
+    which fetching can't bring back.
+  - `.git/goreview/` with no `.git/grasp/`, by one rename in the same
+    folder: all or nothing.
+  - `~/.config/goreview/` with no `~/.config/grasp/`, the same way.
+- The pull requests' worktrees are repaired on every start, not only
+  the one that moved: each worktree git still lists under the old
+  folder is repaired at its place under the new, one at a time. One
+  that can't be is said, and the start goes on, as the checks moved
+  fine. A start stopped before the repair is repaired by the next.
+- What it did goes to stderr and to the window's notice. Both an old
+  and a new place there: the new is used, and the notice says to
+  delete the old, every start until it is gone.
+- A failed move stops the start, saying nothing was lost: opening with
+  the checks not where they are read would look like they were gone.
+  Outside a repository there is nothing to move, and nothing is said.
+- No lock: the locks are files inside the folder that moves. Each step
+  is safe to run twice instead: a window that loses the race to rename
+  finds the new folder there and the old gone, and a ref transaction
+  that fails because the refs have gone is taken as done.
+- A repository's `.goreview.yaml` is committed, so it isn't moved: it
+  is read while there is no `.grasp.yaml`, and the settings page adds
+  "· rename it .grasp.yml" to its line (`Layer.Renamed`). An old
+  `.yaml` and `.yml` together are an error, as under the new name.
+- The README, the sample's header, CLAUDE.md and the specs' current
+  text name the new places, and say the old ones are carried over.
+- Not done: a goreview window still open while grasp moves the folder
+  writes a new `.git/goreview/` at its next save. The old binary can't
+  be changed, and the notice then says the old folder is left alone.
+- Tests, in throwaway repositories and folders: each place moved with
+  its files and refs, the worktree working after; old and new
+  together; a move that fails; two runs at once; a folder under `pr/`
+  that isn't a worktree, and one that can't be repaired; a repair on a
+  later start; no repository; the repository's old file, alone, with
+  the new, and as two that clash.
 
 ## After the phases (yours, not code)
 1. Rename the repository on GitHub: Settings → General → Repository
@@ -121,8 +114,8 @@ new name says understanding code, in any repository.
 2. `git remote set-url origin git@github.com:wolfgarnet/codegrasp.git`.
 3. Move the checkout to `../codegrasp`, and the `go.work` used for
    trying pixframe changes, if any.
-4. I copy this project's Claude memory to the new folder's place, so it
-   carries over.
+4. Copy this project's Claude memory to the new folder's place, so it
+   carries over. (Done: the memory is there.)
 5. Install the new binary; remove the old `goreview` from the PATH.
 
 ## Design notes
@@ -138,12 +131,12 @@ new name says understanding code, in any repository.
   its own rule. Out of this spec; worth a line there separately.
 
 ## Open questions
-- Folders named for the command (`.git/grasp/`, proposed) or the
-  project (`.git/codegrasp/`)? Proposed: the command, as above.
-- Should phase 2's carry-over ever be removed, say after a few
-  releases? Proposed: keep it; it costs a stat or two at start.
-- The window title: "grasp" as typed, or "codegrasp"? Proposed:
-  "grasp", matching the command line.
+None.
+
+## Settled questions
+- Folders are named for the command: `.git/grasp/`, `~/.config/grasp/`.
+- The carry-over stays: it costs a few stats and a git call at start.
+- The window title says "grasp", as on the command line.
 
 ## Revision history
 - v1 (2026-12-28): spec written. Name chosen: codegrasp, the command
@@ -152,3 +145,8 @@ new name says understanding code, in any repository.
   phase 2.
 - v3 (2026-12-28): phase 2 built. The refs moved, not fetched again;
   the worktrees repaired; no lock, each step safe to run twice.
+- v4 (2026-12-28): after review: worktrees repaired one at a time on
+  every start, warned about rather than stopping it; two old
+  repository files an error; the "left alone" notice says what to
+  delete; nothing said outside a repository. Phase 2 rewritten as
+  built; the questions settled.

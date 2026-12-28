@@ -217,7 +217,7 @@ func TestSendRefusesNothing(t *testing.T) {
 	assert.True(t, application.sendOpen())
 }
 
-func TestSendNeedsGoreviewPR(t *testing.T) {
+func TestSendNeedsGraspPR(t *testing.T) {
 	application, _ := sendApp(t)
 	application.pull.detected = true
 	application.openSend()

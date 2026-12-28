@@ -52,9 +52,11 @@ func Layers(directory string) ([]Layer, error) {
 // .goreview while only that is there.
 func repositoryLayer(root string) Layer {
 	layer := Layer{Name: "repository", Base: filepath.Join(root, ".grasp")}
-	current, _ := pick(layer.Base)
-	old, _ := pick(filepath.Join(root, oldRepositoryBase))
-	if current == "" && old != "" {
+	current, currentErr := pick(layer.Base)
+	old, oldErr := pick(filepath.Join(root, oldRepositoryBase))
+	// An old .yaml and .yml together are the layer too, so reading it
+	// says they clash, as it does under the new name.
+	if current == "" && currentErr == nil && (old != "" || oldErr != nil) {
 		layer.Renamed, layer.Base = layer.Base, filepath.Join(root, oldRepositoryBase)
 	}
 	return layer

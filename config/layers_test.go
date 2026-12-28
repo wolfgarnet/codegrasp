@@ -41,6 +41,7 @@ func TestRepositoryLayerOldName(t *testing.T) {
 		{"the new", []string{".grasp.yaml"}, ".grasp", ""},
 		{"the old alone", []string{".goreview.yml"}, ".goreview", ".grasp"},
 		{"both, the new wins", []string{".grasp.yaml", ".goreview.yaml"}, ".grasp", ""},
+		{"two old files clash", []string{".goreview.yaml", ".goreview.yml"}, ".goreview", ".grasp"},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
@@ -56,6 +57,11 @@ func TestRepositoryLayerOldName(t *testing.T) {
 			}
 			assert.Equal(t, filepath.Join(root, test.renamed), layer.Renamed)
 			read := layer.Read()
+			if len(test.files) == 2 {
+				require.Error(t, read.Err, "said, not ignored")
+				assert.Contains(t, read.Err.Error(), "keep one")
+				return
+			}
 			require.NoError(t, read.Err)
 			assert.Equal(t, "2", read.Values["context.lines"], "its settings read")
 		})
