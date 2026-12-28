@@ -34,6 +34,7 @@ var keySections = []help.Section{
 		{Key: "pgup / pgdn", Does: "scroll a page"},
 		{Key: "home / end", Does: "go to the top / end of the file"},
 		{Key: "h l, shift+wheel", Does: "scroll sideways"},
+		{Key: "ctrl+wheel, ctrl+= ctrl+−", Does: "over the code: its text larger or smaller, 10% a step; ctrl+0 back to display.fontSize"},
 	}},
 	{Name: "Notes and copying", Keys: []help.Key{
 		{Key: "c", Does: "write or edit the note on the change, or on the selected lines"},

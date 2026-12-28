@@ -1,6 +1,6 @@
 # Text zoom
 
-Status: **spec**, waiting for confirmation. Phases wait for
+Status: **phase 2 done**. Phases wait for
 confirmation.
 
 ## Goal
@@ -36,6 +36,30 @@ under the mouse zooms, the others stay. Today the size is
 - Both sides of the split view zoom together: they are one pane.
 - Tests: the line height and character width following; the top line
   kept; the keys and Ctrl+wheel; Ctrl+0; the bounds.
+- **Built:**
+  - Phase 1 is pixframe's `7932c32`, pinned with `f693cf9`. pixframe had
+    gained a theme colour, `tag`, since the last pin: grasp's follows
+    `accent`, and copying a theme skips a colour left unset instead of
+    failing on it.
+  - The code's zoom is a `widgets.Zoom` over a kit whose face is the
+    code's, so the steps, the bounds, the keys and the wheel are
+    pixframe's; each change gives the view the zoom's face.
+  - `codeview.SetFace` measures again and makes the styled faces again.
+    The scroll counts rows, so the top line stays with nothing done;
+    the marked line, when it would fall off the bottom, is scrolled
+    back into view at once.
+  - The code view leaves Ctrl+wheel to the app, as pixframe's scrolls
+    do: before, it scrolled.
+  - The keys are matched by place, as Control stops typed characters;
+    on a layout with + elsewhere the number pad's + − work, and
+    Ctrl+wheel.
+  - Nothing zooms under something floating over the window (a menu, a
+    tooltip), nor when a Markdown file is rendered in the code's place:
+    phase 3 zooms that.
+  - Tests: `SetFace`'s measures, styles, top line, marked line and
+    bounds; the app's zoom, its notice and Ctrl+0; the code not on
+    show. The keys and the wheel themselves need input a test can't
+    give; they are pixframe's and seen in its example.
 
 ### Phase 3: the other panes
 - The pane under the mouse zooms; with the mouse outside the window,
@@ -79,3 +103,5 @@ under the mouse zooms, the others stay. Today the size is
 ## Revision history
 - v1 (2026-12-28): spec written: the pane under the mouse zooms, the
   framework part in pixframe's own spec.
+- v2 (2026-12-28): phase 2 built; the pin brought a tag colour, which
+  follows accent.

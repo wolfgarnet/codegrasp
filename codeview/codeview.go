@@ -285,10 +285,7 @@ func New(reviewed *review.Review, face *text.GoTextFace, scale float64, settings
 		current:   -1,
 		Notices:   &notice.Board{},
 	}
-	view.characterWidth = text.Advance("0", face)
-	view.lineHeight = math.Round(face.Size * 1.5)
-	metrics := face.Metrics()
-	view.textOffset = math.Round((view.lineHeight - (metrics.HAscent + metrics.HDescent)) / 2)
+	view.measure()
 	return view
 }
 
@@ -1261,7 +1258,9 @@ func (view *CodeView) handleMouse() {
 	cursorX, cursorY := ebiten.CursorPosition()
 	cursor := image.Pt(cursorX, cursorY)
 
-	if cursor.In(view.widget.Rect) {
+	// Ctrl+wheel is a zoom, the app's, as pixframe's scrolls leave it.
+	zooming := ebiten.IsKeyPressed(ebiten.KeyControl) || ebiten.IsKeyPressed(ebiten.KeyMeta)
+	if cursor.In(view.widget.Rect) && !zooming {
 		wheelX, wheelY := ebiten.Wheel()
 		if ebiten.IsKeyPressed(ebiten.KeyShift) {
 			wheelX, wheelY = -wheelY, 0

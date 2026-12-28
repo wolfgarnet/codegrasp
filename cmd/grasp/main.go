@@ -304,6 +304,9 @@ type app struct {
 	navigator *navigator
 	// asker is the AI conversation panel.
 	asker *askPanel
+	// codeZoom is the code view's own text size, by Ctrl+wheel and
+	// Ctrl+= − 0 over it.
+	codeZoom *widgets.Zoom
 	// banner is the row above the code: the pull request's header, or empty.
 	banner *widget.Container
 	// notices are the window's notice and problem; the code view draws
@@ -447,6 +450,7 @@ func newApp(reviewed *review.Review, codeFace *text.GoTextFace, listFace *text.F
 	}
 	result.notices = &result.window.Notices
 	result.view = codeview.New(reviewed, codeFace, scale, viewSettings)
+	result.newCodeZoom(codeFace)
 	result.view.Notices = result.notices
 	result.list = result.newFileList(listFace)
 
@@ -844,6 +848,7 @@ func (app *app) updateWindow(typing bool) {
 	}
 	app.syncMarkdown()
 	app.markdownKeys(typing)
+	app.zoomPanes()
 	// The view's keys pause while typing goes to the note editor, the search
 	// or the question.
 	app.view.Suspended = typing

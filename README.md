@@ -321,6 +321,7 @@ note on the change" without a change in focus.
 | `Escape` | close the first open thing: the right-click menu, the note editor (dropping the edit), the search row, an AI answer under way, the AI panel, the pull request list, the description, the references list, search highlights, the selection, the line marked, then the tool — checks and notes are already saved |
 | `j` `k`, arrows, PgUp/PgDn, Home/End, wheel | scroll |
 | `h` `l`, Shift+wheel | scroll sideways |
+| Ctrl+wheel, `Ctrl`+`=` `Ctrl`+`−` | over the code, its text larger or smaller, 10% a step, from 50% to 300%; `Ctrl`+`0` back to `display.fontSize`. Matched by the keys' places, so on a layout with `+` elsewhere use the number pad's `+` `−` or Ctrl+wheel |
 
 Click the box in front of a file in the list (`[ ]`, `[-]` part done, `[x]`
 done) to check or uncheck the whole file without opening it. Click a
