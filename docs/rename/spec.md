@@ -1,6 +1,6 @@
 # Rename: codegrasp, run as grasp
 
-Status: **phase 1 done**. Phases wait for
+Status: **phase 2 done**. Both phases done; what is left is yours (see After). Phases wait for
 confirmation.
 
 ## Goal
@@ -81,6 +81,28 @@ new name says understanding code, in any repository.
 - The refs `refs/goreview/pr/<n>/` become `refs/grasp/pr/<n>/`: a
   pull request fetched before is fetched again under the new refs, and
   `pr -prune` removes the old ones too.
+- **Built:**
+  - `migrate.Run(directory, userConfig)` runs first thing at start,
+    before the settings are read. Its notices go to stderr and, once,
+    to the window. An error stops the start, saying nothing was lost:
+    reading an empty set where the checks failed to move would look
+    like they were gone.
+  - The refs are moved, not fetched again: `refs/goreview/pr/<n>/seen`
+    holds what was seen of a pull request, which fetching can't bring
+    back. One `git update-ref --stdin` transaction moves them all or
+    none.
+  - The pull requests' worktrees in `.git/grasp/pr/<n>` are repaired
+    with `git worktree repair` after the move: git keeps each
+    worktree's path, and loses a moved one until told.
+  - No lock: the locks are files inside the folder that moves. Each
+    step is safe to run twice instead: a window that loses the race to
+    rename finds the new folder there and the old gone, and a ref
+    transaction that fails because the refs have gone is taken as
+    done. A test runs two at once.
+  - `Layer.Renamed` marks a repository file read under its old name;
+    the settings page adds "· rename it .grasp.yml" to its line.
+  - The README, the sample's header and CLAUDE.md say the new places,
+    and that the old ones are carried over.
 - `grasp.sample.yaml`'s header and the README's settings section say
   the new places and that the old ones are carried over.
 - Tests, in throwaway repositories and folders:
@@ -128,3 +150,5 @@ new name says understanding code, in any repository.
   grasp.
 - v2 (2026-12-28): phase 1 built. The pull requests' refs added to
   phase 2.
+- v3 (2026-12-28): phase 2 built. The refs moved, not fetched again;
+  the worktrees repaired; no lock, each step safe to run twice.

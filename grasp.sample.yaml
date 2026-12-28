@@ -1,13 +1,15 @@
 # Every grasp setting, with its default value.
 #
 # Copy what you want to change to one of:
-#   ~/.config/goreview/config.yaml   yours, for every repository
-#   .goreview.yaml                   the repository's, in its root; wins over yours,
-#                                    but may not set ai.agent, ai.command, ai.environment
-#                                    or turn on github.markViewed
-#   .git/goreview/config.yaml        yours, for this repository; wins over both
+#   ~/.config/grasp/config.yaml   yours, for every repository
+#   .grasp.yaml                   the repository's, in its root; wins over yours,
+#                                 but may not set ai.agent, ai.command, ai.environment
+#                                 or turn on github.markViewed
+#   .git/grasp/config.yaml        yours, for this repository; wins over both
+# Those kept under the tool's old name, goreview, are moved here on start; a
+# repository's .goreview.yaml is read where there is no .grasp.yaml.
 # .yml works too. Unknown keys are errors, so a typo never silently does nothing;
-# in .goreview.yaml they are warnings, as a newer grasp may have written them.
+# in .grasp.yaml they are warnings, as a newer grasp may have written them.
 # config/sample_test.go checks this file against the built-in defaults.
 
 fold:
@@ -152,7 +154,7 @@ github:
 requests:             # change requests, written while reading code (R)
   directory: ""       # where they are kept, from the repository's top, so
                       # an agent working there finds them; "" keeps them
-                      # in .git/goreview/requests
+                      # in .git/grasp/requests
   command: []         # an agent that carries a request out, editing files:
                       # the request goes on its standard input, e.g.
                       # ["claude", "-p", "--permission-mode", "acceptEdits"].

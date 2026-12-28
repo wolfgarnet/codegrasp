@@ -25,7 +25,7 @@ func TestRemember(t *testing.T) {
 }
 
 func TestRecentFile(t *testing.T) {
-	path := RecentPath(filepath.Join(t.TempDir(), "goreview", "checks.json"))
+	path := RecentPath(filepath.Join(t.TempDir(), "grasp", "checks.json"))
 	assert.Equal(t, "recent.json", filepath.Base(path))
 
 	entries, err := ReadRecent(path)

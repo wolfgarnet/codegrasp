@@ -79,7 +79,7 @@ func groupsAppOn(t *testing.T, folder string, agent ask.Agent, diffText string) 
 	application.navigator = &navigator{}
 	application.settings = config.Default()
 	application.newAskPanel(&face, agent, nil)
-	application.newGrouper(&face, filepath.Join(folder, "goreview", "checks.json"))
+	application.newGrouper(&face, filepath.Join(folder, "grasp", "checks.json"))
 	application.placeGroups(reviewed)
 	return application
 }

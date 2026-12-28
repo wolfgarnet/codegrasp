@@ -217,7 +217,7 @@ func TestOpen(t *testing.T) {
 	assert.Equal(t, fixture.base, opened.Base)
 	assert.Equal(t, fixture.head, runGit(t, fixture.clone, "rev-parse", HeadRef(7)))
 	assert.Equal(t, fixture.base, runGit(t, fixture.clone, "rev-parse", BaseRef(7)))
-	assert.Equal(t, []string{fixture.base + "...refs/goreview/pr/7/head"}, opened.Arguments())
+	assert.Equal(t, []string{fixture.base + "...refs/grasp/pr/7/head"}, opened.Arguments())
 
 	diff := runGit(t, fixture.clone, append([]string{"diff", "--stat"}, opened.Arguments()...)...)
 	assert.Contains(t, diff, "main.go")
@@ -300,7 +300,7 @@ func TestWorktree(t *testing.T) {
 	client, _ := fakeGH(t, fixture.clone, pullJSON(t, samplePull(fixture.head)))
 	_, err := Open(client, "7")
 	require.NoError(t, err)
-	folder := filepath.Join(fixture.clone, ".git", "goreview")
+	folder := filepath.Join(fixture.clone, ".git", "grasp")
 	worktree := NewWorktree(fixture.clone, folder, 7)
 
 	require.NoError(t, worktree.Prepare(fixture.head))
@@ -324,7 +324,7 @@ func TestPrune(t *testing.T) {
 	opener, _ := fakeGH(t, fixture.clone, pullJSON(t, samplePull(fixture.head)))
 	_, err := Open(opener, "7")
 	require.NoError(t, err)
-	folder := filepath.Join(fixture.clone, ".git", "goreview")
+	folder := filepath.Join(fixture.clone, ".git", "grasp")
 	require.NoError(t, NewWorktree(fixture.clone, folder, 7).Prepare(fixture.head))
 
 	open, _ := fakeGH(t, fixture.clone, `{"state":"OPEN"}`)
@@ -338,7 +338,7 @@ func TestPrune(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, []int{7}, pruned)
 	assert.NoDirExists(t, filepath.Join(folder, "pr", "7"))
-	assert.Empty(t, runGit(t, fixture.clone, "for-each-ref", "refs/goreview/"))
+	assert.Empty(t, runGit(t, fixture.clone, "for-each-ref", "refs/grasp/"))
 }
 
 // olderFields are the fields an older gh offers, from its own error message.
@@ -407,7 +407,7 @@ func TestSeen(t *testing.T) {
 	require.NoError(t, MarkSeen(fixture.clone, 7, fixture.base))
 	assert.Equal(t, fixture.base, Seen(fixture.clone, 7))
 
-	folder := filepath.Join(fixture.clone, ".git", "goreview")
+	folder := filepath.Join(fixture.clone, ".git", "grasp")
 	closed, _ := fakeGH(t, fixture.clone, `{"state":"CLOSED"}`)
 	pruned, err := Prune(closed, folder)
 	require.NoError(t, err)

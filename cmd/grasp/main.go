@@ -10,23 +10,23 @@
 // last three commits. Press r to run the diff again.
 //
 // pr reviews a GitHub pull request, read through the gh command and fetched
-// into refs/goreview/; with no number, the current branch's. A revision
+// into refs/grasp/; with no number, the current branch's. A revision
 // named pr is reached with grasp -- pr.
 //
 // browse shows the repository to read: its files as a tree, at revision
 // or in the working tree, each whole. B switches between it and a review
 // of the uncommitted changes; in a review, B browses what is reviewed.
 //
-// Checks are saved as they are made, in the repository's .git/goreview/,
+// Checks are saved as they are made, in the repository's .git/grasp/,
 // keyed by each change's content: a change that is the same in a later
 // revision stays checked, and one that differs comes back unchecked.
 //
 // c writes a note on a change and E exports every note as Markdown to the
-// repository's .git/goreview/notes.md; -export prints them instead of
+// repository's .git/grasp/notes.md; -export prints them instead of
 // opening a window.
 //
-// Settings come from ~/.config/goreview/config.yaml and the repository's
-// .goreview.yaml, the repository's winning; see the README.
+// Settings come from ~/.config/grasp/config.yaml and the repository's
+// .grasp.yaml, the repository's winning; see the README.
 package main
 
 import (
@@ -66,6 +66,7 @@ import (
 	"github.com/wolfgarnet/codegrasp/config"
 	"github.com/wolfgarnet/codegrasp/export"
 	"github.com/wolfgarnet/codegrasp/github"
+	"github.com/wolfgarnet/codegrasp/migrate"
 	"github.com/wolfgarnet/codegrasp/review"
 	"github.com/wolfgarnet/codegrasp/session"
 	"github.com/wolfgarnet/codegrasp/store"
@@ -87,6 +88,17 @@ func main() {
 		flag.PrintDefaults()
 	}
 	flag.Parse()
+
+	// What the tool kept under its old name moves first, so the
+	// settings and checks are read from where they are now.
+	userConfig, _ := os.UserConfigDir()
+	moved, err := migrate.Run(*directory, userConfig)
+	if err != nil {
+		log.Fatal(err.Error() + "\n(nothing was lost: what couldn't be moved is where it was)")
+	}
+	for _, said := range moved {
+		fmt.Fprintln(os.Stderr, "grasp: "+said)
+	}
 
 	layers, err := config.Layers(*directory)
 	if err != nil {
@@ -251,6 +263,9 @@ func main() {
 	if browsing && browsed != "" {
 		app.browser.label = flag.Arg(1)
 		app.applyChoice()
+	}
+	if len(moved) > 0 {
+		app.notices.Notify(strings.Join(moved, " · "))
 	}
 	if len(report.Warnings) > 0 {
 		app.notices.SetProblem(strings.Join(report.Warnings, " · "))

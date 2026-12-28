@@ -57,7 +57,7 @@ grasp -C ../some-repo pr -prune   # remove what closed pull requests left behind
 `pr` needs the [`gh`](https://cli.github.com) command, signed in, and a git
 remote pointing at the pull request's repository. It takes a number, a URL
 or a branch, as `gh pr view` does. The pull request's commits are fetched into
-`refs/goreview/pr/<n>/`; your branches and working tree are left alone. The
+`refs/grasp/pr/<n>/`; your branches and working tree are left alone. The
 review is GitHub's comparison, from the merge base, and has the commit picker
 like any range. A line above the code shows the title, author, branches and
 state; `i` shows the description, with its Markdown in colour: headings,
@@ -142,7 +142,7 @@ diff from that head to the new one.
 
 Go navigation and the AI agent work at the pull request's head: in your
 checkout when it is at that commit, otherwise in a worktree grasp keeps
-in `.git/goreview/pr/<n>/`. `pr -prune` removes the worktrees and refs of
+in `.git/grasp/pr/<n>/`. `pr -prune` removes the worktrees and refs of
 pull requests that are no longer open. A revision named `pr` is reached with
 `grasp -- pr`.
 
@@ -228,7 +228,7 @@ about it: **Explain**, **Why is it here?**, **How is it used?**, **Improve**,
 or a question of your own. With the code go what calls it and what it calls
 (Go), the commits that last changed it with their pull requests, nearby
 documents, and your notes on it. A note or mark's own menu asks about the
-code it is on. The first answer to each is kept in `.git/goreview/answers.json`:
+code it is on. The first answer to each is kept in `.git/grasp/answers.json`:
 asking again shows it at once, and says when the code has changed since.
 **Ask again** asks anew. **Save answer as note** keeps it as a note on the
 code. In the outline, a dot marks what has a kept answer.
@@ -240,7 +240,7 @@ is its title, then what should change and why; lines starting `Keep:` say
 what must not change, `Done when:` how to tell it is done. In a conversation,
 **Draft change request** has the agent draft one from it, for you to edit.
 Each target keeps its lines and their hash, so the agent can check the code
-is still as you saw it. Requests are kept in `.git/goreview/requests/`, or
+is still as you saw it. Requests are kept in `.git/grasp/requests/`, or
 where `requests.directory` says, in the repository, for an agent there.
 
 `R` with nothing selected lists them in place of the tree: open, done and
@@ -284,7 +284,7 @@ note on the change" without a change in focus.
 | `[` / `]` | previous / next file |
 | `r` | reload: run the diff again, keeping checks and your place |
 | `c` | write or edit the note on the change, or with a selection, a note on the selected lines (Enter or a click elsewhere saves, Escape cancels, empty removes) |
-| `E` | export every note as Markdown: copied, and written to `.git/goreview/notes.md` |
+| `E` | export every note as Markdown: copied, and written to `.git/grasp/notes.md` |
 | `m` | a Markdown file rendered, its flowcharts, sequence diagrams and charts drawn, or its diff again |
 | `g` | list the changes by group or by file |
 | `Shift`+`G` | group the changes by what they do, with the AI agent |
@@ -328,7 +328,7 @@ as many as fit.
 ## Checks
 
 Checks are saved as you make them, in the reviewed repository's
-`.git/goreview/checks.json` (shared by its worktrees, never committed). Each
+`.git/grasp/checks.json` (shared by its worktrees, never committed). Each
 change is remembered by its content: the file path, its lines, and up to three
 unchanged lines either side. After a new commit, changes that are still the
 same stay checked even if they moved; changes that differ come back unchecked.
@@ -493,7 +493,7 @@ ai:
 
 `ai.agent`, `ai.command` and `ai.environment` decide what runs on your
 machine, so only your own files may set them: the user file, or the
-repository's private one. The repository's shared `.goreview.yaml` can be
+repository's private one. The repository's shared `.grasp.yaml` can be
 changed by any branch, and grasp refuses it when it sets them. For
 the same reason it can't turn on `github.markViewed`, which writes to
 GitHub in your name.
@@ -547,7 +547,7 @@ how many of its changes are checked:
   red bar, and the group says how many: a real change can't hide among
   tidy-ups.
 
-The agent's groups are kept in `.git/goreview/groups/` for the range under
+The agent's groups are kept in `.git/grasp/groups/` for the range under
 review, so opening it again costs nothing. A change the groups don't hold,
 such as one pushed since, is listed under Ungrouped. A summary is the AI's
 reading of the code, not a fact: checking the changes is still what counts.
@@ -601,12 +601,19 @@ an earlier one, and all over the defaults. `.yml` works too; having both
 never silently does nothing; in the repository's shared file they are
 warnings instead, so a teammate's newer grasp doesn't stop yours.
 
-- `~/.config/goreview/config.yaml` — yours, for every repository.
-- `.goreview.yaml` in the reviewed repository's root — the project's, and
+- `~/.config/grasp/config.yaml` — yours, for every repository.
+- `.grasp.yaml` in the reviewed repository's root — the project's, and
   can be committed. It may not set `ai.agent`, `ai.command` or
   `ai.environment`, or turn on `github.markViewed`.
-- `.git/goreview/config.yaml` — yours, for this repository alone, never
+- `.git/grasp/config.yaml` — yours, for this repository alone, never
   committed: for example `ai.environment` picking a work account.
+
+The tool was called goreview before. On start, `~/.config/goreview/` and
+`.git/goreview/` (checks, notes, answers, requests and the pull requests'
+worktrees), and the refs under `refs/goreview/`, move to their new names,
+once, with a notice. A repository's committed `.goreview.yaml` isn't moved:
+it is read while there is no `.grasp.yaml`, and the settings page says to
+rename it.
 
 `Ctrl`+`,` shows the settings page in a window over the review, 90% of its
 size: every setting's
@@ -636,7 +643,7 @@ change.
 You can make your own under `themes` in a settings file: a built-in base
 and the colours you change, then pick it with `display.theme`. The sample
 file lists every colour's name. This one is navy with gold keywords; in
-`~/.config/goreview/config.yaml` it is yours in every repository:
+`~/.config/grasp/config.yaml` it is yours in every repository:
 
 ```yaml
 themes:

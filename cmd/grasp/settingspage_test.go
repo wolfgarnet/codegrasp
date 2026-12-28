@@ -27,8 +27,8 @@ func settingsApp(t *testing.T) *app {
 	application := groupsApp(t, folder, echoAgent)
 	layers := []config.Layer{
 		{Name: "user", Base: filepath.Join(folder, "user", "config")},
-		{Name: "repository", Base: filepath.Join(folder, "repo", ".goreview")},
-		{Name: "private", Base: filepath.Join(folder, "repo", ".git", "goreview", "config")},
+		{Name: "repository", Base: filepath.Join(folder, "repo", ".grasp")},
+		{Name: "private", Base: filepath.Join(folder, "repo", ".git", "grasp", "config")},
 	}
 	files := map[string]string{
 		layers[0].Base + ".yaml": "context:\n  lines: 8\n",
@@ -71,8 +71,16 @@ func TestSettingsPage(t *testing.T) {
 	files := strings.Split(page.files.Label, "\n")
 	require.Len(t, files, 3)
 	assert.Contains(t, files[0], "user/config.yaml (1 set)")
-	assert.Contains(t, files[1], ".goreview.yml (2 set)")
-	assert.Contains(t, files[2], "goreview/config.yaml (none)")
+	assert.Contains(t, files[1], ".grasp.yml (2 set)")
+	assert.Contains(t, files[2], "grasp/config.yaml (none)")
+
+	// A repository's file under the tool's old name says to rename it.
+	application.layers[1].Renamed = application.layers[1].Base
+	application.layers[1].Base = filepath.Join(filepath.Dir(application.layers[1].Base), ".goreview")
+	require.NoError(t, os.Rename(application.layers[1].Renamed+".yml", application.layers[1].Base+".yml"))
+	application.readSettingsFiles()
+	files = strings.Split(page.files.Label, "\n")
+	assert.Contains(t, files[1], ".goreview.yml (2 set) · rename it .grasp.yml")
 
 	page.input.SetText("layout")
 	application.filterSettings("layout")

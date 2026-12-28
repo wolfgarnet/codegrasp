@@ -136,7 +136,7 @@ func Prune(client Client, folder string) ([]int, error) {
 				return pruned, err
 			}
 		}
-		refs, err := git(client.Directory, "for-each-ref", "--format=%(refname)", fmt.Sprintf("refs/goreview/pr/%d/", number))
+		refs, err := git(client.Directory, "for-each-ref", "--format=%(refname)", fmt.Sprintf("refs/grasp/pr/%d/", number))
 		if err != nil {
 			return pruned, err
 		}
@@ -153,7 +153,7 @@ func Prune(client Client, folder string) ([]int, error) {
 // fetched lists the pull requests with refs or a worktree, in order.
 func fetched(directory string, folder string) ([]int, error) {
 	seen := map[int]bool{}
-	output, err := git(directory, "for-each-ref", "--format=%(refname)", "refs/goreview/pr/")
+	output, err := git(directory, "for-each-ref", "--format=%(refname)", "refs/grasp/pr/")
 	if err != nil {
 		return nil, err
 	}

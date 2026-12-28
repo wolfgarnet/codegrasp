@@ -119,7 +119,7 @@ git repository.
   `review.Review.UseChecks` loads every change's check; `SetChecked` records
   it. The view sets the check even when recording fails, and shows "Not
   saved: …" in the footer until a later check saves cleanly.
-- Location (decided v2): `goreview/checks.json` in git's *common*
+- Location (decided v2): `grasp/checks.json` in git's *common*
   directory (`git rev-parse --git-common-dir`), so all worktrees of a clone
   share one set. Never committed; gone with the clone.
 - Format: `{"version": 1, "reviewed": {"<id>": "<RFC 3339 time>"}}`. The time
@@ -173,8 +173,8 @@ git repository.
   heading-section finder is an obvious next kind (open question below).
 
 ### Configuration file (phase 2)
-- `config.Files`: `<user config dir>/goreview/config` then
-  `<repository root>/.goreview`, each looked for as `.yaml` and `.yml`;
+- `config.Files`: `<user config dir>/grasp/config` then
+  `<repository root>/.grasp`, each looked for as `.yaml` and `.yml`;
   both present is an error. `config.Load` decodes each over the defaults with
   `yaml.v3` in strict mode (`KnownFields`), so later files override only the
   keys they set; `fileTypes` merges by pattern. Unknown keys, wrong types,

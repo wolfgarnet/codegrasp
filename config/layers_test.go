@@ -24,8 +24,42 @@ func TestLayers(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, layers, 3)
 	assert.Equal(t, "user", layers[0].Name)
-	assert.Equal(t, Layer{Name: "repository", Base: filepath.Join(root, ".goreview")}, layers[1])
-	assert.Equal(t, Layer{Name: "private", Base: filepath.Join(root, ".git", "goreview", "config")}, layers[2])
+	assert.Equal(t, Layer{Name: "repository", Base: filepath.Join(root, ".grasp")}, layers[1])
+	assert.Equal(t, Layer{Name: "private", Base: filepath.Join(root, ".git", "grasp", "config")}, layers[2])
+}
+
+// A repository's file under the tool's old name is read while it is the
+// only one, and the layer says what to rename it.
+func TestRepositoryLayerOldName(t *testing.T) {
+	tests := []struct {
+		name    string
+		files   []string
+		base    string
+		renamed string
+	}{
+		{"none", nil, ".grasp", ""},
+		{"the new", []string{".grasp.yaml"}, ".grasp", ""},
+		{"the old alone", []string{".goreview.yml"}, ".goreview", ".grasp"},
+		{"both, the new wins", []string{".grasp.yaml", ".goreview.yaml"}, ".grasp", ""},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			root := t.TempDir()
+			for _, name := range test.files {
+				require.NoError(t, os.WriteFile(filepath.Join(root, name), []byte("context:\n  lines: 2\n"), 0o644))
+			}
+			layer := repositoryLayer(root)
+			assert.Equal(t, filepath.Join(root, test.base), layer.Base)
+			if test.renamed == "" {
+				assert.Empty(t, layer.Renamed)
+				return
+			}
+			assert.Equal(t, filepath.Join(root, test.renamed), layer.Renamed)
+			read := layer.Read()
+			require.NoError(t, read.Err)
+			assert.Equal(t, "2", read.Values["context.lines"], "its settings read")
+		})
+	}
 }
 
 func TestLayerRead(t *testing.T) {

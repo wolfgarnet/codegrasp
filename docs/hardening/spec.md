@@ -18,7 +18,7 @@ findings, phase by phase.
 
 ## Assumptions & constraints
 - A pull request's code, description, commits and threads are untrusted.
-  So is the repository's shared `.goreview.yaml`: anyone with a branch can
+  So is the repository's shared `.grasp.yaml`: anyone with a branch can
   change it.
 - The agent runs where the code under review is: the checkout, or the pull
   request's worktree. In the worktree, every file is the author's.

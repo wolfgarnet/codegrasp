@@ -77,7 +77,7 @@ func (client Client) list(arguments ...string) ([]Listed, error) {
 
 // SeenRef holds the head the reviewer last reviewed a pull request at. The
 // ref is the whole record, and keeps the commit after a force-push.
-func SeenRef(number int) string { return fmt.Sprintf("refs/goreview/pr/%d/seen", number) }
+func SeenRef(number int) string { return fmt.Sprintf("refs/grasp/pr/%d/seen", number) }
 
 // Seen is the commit a pull request was last reviewed at, "" for none.
 func Seen(directory string, number int) string {

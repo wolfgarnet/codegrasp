@@ -86,7 +86,7 @@ func TestLocateUsesTheCommonGitDirectory(t *testing.T) {
 
 	resolved, err := filepath.EvalSymlinks(repository)
 	require.NoError(t, err)
-	assert.Equal(t, filepath.Join(resolved, ".git", "goreview", "checks.json"), evalDirectory(t, fromRepository))
+	assert.Equal(t, filepath.Join(resolved, ".git", "grasp", "checks.json"), evalDirectory(t, fromRepository))
 	assert.Equal(t, evalDirectory(t, fromRepository), evalDirectory(t, fromWorktree), "worktrees share one set of checks")
 }
 
@@ -108,7 +108,7 @@ func evalDirectory(t *testing.T, path string) string {
 	gitDirectory := filepath.Dir(filepath.Dir(path))
 	resolved, err := filepath.EvalSymlinks(gitDirectory)
 	require.NoError(t, err)
-	return filepath.Join(resolved, "goreview", "checks.json")
+	return filepath.Join(resolved, "grasp", "checks.json")
 }
 
 func pointer(value string) *string { return &value }
@@ -130,7 +130,7 @@ func TestNotes(t *testing.T) {
 }
 
 func TestRangeNotes(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "goreview", "checks.json")
+	path := filepath.Join(t.TempDir(), "grasp", "checks.json")
 	store, err := Open(path)
 	require.NoError(t, err)
 	assert.Empty(t, store.RangeNotes())
@@ -155,7 +155,7 @@ func TestRangeNotes(t *testing.T) {
 }
 
 func TestNoteRecords(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "goreview", "checks.json")
+	path := filepath.Join(t.TempDir(), "grasp", "checks.json")
 	store, err := Open(path)
 	require.NoError(t, err)
 	record := review.NoteRecord{Path: "a.go", Where: "a.go:3", Diff: "+x"}
@@ -171,7 +171,7 @@ func TestNoteRecords(t *testing.T) {
 // Two grasp windows share one file, as worktrees of a clone do: each
 // write keeps what the other wrote, even at the same moment.
 func TestTwoStoresKeepEachOthersWrites(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "goreview", "checks.json")
+	path := filepath.Join(t.TempDir(), "grasp", "checks.json")
 	first, err := Open(path)
 	require.NoError(t, err)
 	second, err := Open(path)
@@ -209,7 +209,7 @@ func TestTwoStoresKeepEachOthersWrites(t *testing.T) {
 }
 
 func TestMarkMany(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "goreview", "checks.json")
+	path := filepath.Join(t.TempDir(), "grasp", "checks.json")
 	first, err := Open(path)
 	require.NoError(t, err)
 	second, err := Open(path)

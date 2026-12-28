@@ -29,9 +29,9 @@ of a file so the one below shows through, or set it for this run only.
 ## Assumptions & constraints
 - **The layers, lowest first:**
   1. the default;
-  2. the user file, `~/.config/goreview/config.yaml`;
-  3. the repository file, `.goreview.yaml` at the repository root;
-  4. the private repository file, `config.yaml` in `.git/goreview/`
+  2. the user file, `~/.config/grasp/config.yaml`;
+  3. the repository file, `.grasp.yaml` at the repository root;
+  4. the private repository file, `config.yaml` in `.git/grasp/`
      beside the checks: for settings of one person in one repository,
      such as `ai.environment` picking a work account. It is never
      committed, and is shared by the repository's worktrees;
@@ -223,8 +223,8 @@ of a file so the one below shows through, or set it for this run only.
 - None.
 
 ## Decided
-- A private repository file, `.git/goreview/config.yaml`, winning over the
-  shared `.goreview.yaml`.
+- A private repository file, `.git/grasp/config.yaml`, winning over the
+  shared `.grasp.yaml`.
 - Edits go to a file chosen once at the top of the page, starting at the
   private one, not asked on every edit.
 - One row per setting: value in force, source, overridden values in

@@ -154,7 +154,7 @@ func TestLayersFindTheRepositoryRoot(t *testing.T) {
 
 	root, err := filepath.EvalSymlinks(repository)
 	require.NoError(t, err)
-	assert.Contains(t, layers, Layer{Name: Shared, Base: filepath.Join(root, ".goreview")})
+	assert.Contains(t, layers, Layer{Name: Shared, Base: filepath.Join(root, ".grasp")})
 }
 
 func TestLoadAI(t *testing.T) {

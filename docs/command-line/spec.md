@@ -52,7 +52,7 @@ learns the keys from the list as they go.
   - matching and ranking;
   - the recent list;
   - entry kinds.
-- `store/`: the recent list, per repository, in `.git/goreview/recent.json`.
+- `store/`: the recent list, per repository, in `.git/grasp/recent.json`.
 - `README.md`, the help footer ("shift shift: anything").
 
 ## Phases
@@ -165,7 +165,7 @@ learns the keys from the list as they go.
   "Find one line, then done". Standard library only, checked by a test.
 - `store.Recent` (kind and ID), `Remember` (newest first, no copies, 20),
   `ReadRecent` and `WriteRecent` (through a temporary file), at
-  `.git/goreview/recent.json`. A file that can't be read shows a problem
+  `.git/grasp/recent.json`. A file that can't be read shows a problem
   and starts empty.
 - `codeview.Action` and `CodeView.Actions()`: 35 actions, each left out
   when not possible now. That means no file, no change in focus, no

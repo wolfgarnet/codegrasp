@@ -78,7 +78,7 @@ func TestSetAndRemove(t *testing.T) {
 			directory := t.TempDir()
 			layers := []Layer{
 				{Name: "user", Base: filepath.Join(directory, "user", "config")},
-				{Name: "private", Base: filepath.Join(directory, "git", "goreview", "config")},
+				{Name: "private", Base: filepath.Join(directory, "git", "grasp", "config")},
 			}
 			file := layers[1].Base + ".yaml"
 			if test.before != "" {
@@ -105,7 +105,7 @@ func TestSetAndRemove(t *testing.T) {
 
 func TestSetKeepsTheYmlFile(t *testing.T) {
 	directory := t.TempDir()
-	layers := []Layer{{Name: "repository", Base: filepath.Join(directory, ".goreview")}}
+	layers := []Layer{{Name: "repository", Base: filepath.Join(directory, ".grasp")}}
 	require.NoError(t, os.WriteFile(layers[0].Base+".yml", []byte("context:\n  lines: 6\n"), 0o644))
 	require.NoError(t, Set(layers, 0, "context.lines", "7"))
 	data, err := os.ReadFile(layers[0].Base + ".yml")

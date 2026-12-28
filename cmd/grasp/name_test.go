@@ -1,22 +1,19 @@
 package main
 
 import (
-	"regexp"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 )
 
-// The tool's old name is left only in the places its data are kept,
-// until they move.
-var oldPlaces = regexp.MustCompile(`\.git/goreview|\.goreview`)
-
+// The usage and the help name the command as it is now, and nothing by
+// the tool's old name.
 func TestNamedGrasp(t *testing.T) {
 	assert.Contains(t, usage, "usage: grasp ")
 	assert.NotContains(t, usage, "goreview")
 	for _, section := range keySections {
 		for _, key := range section.Keys {
-			assert.NotContains(t, oldPlaces.ReplaceAllString(key.Does, ""), "goreview", key.Key)
+			assert.NotContains(t, key.Does, "goreview", key.Key)
 		}
 	}
 }

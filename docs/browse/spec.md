@@ -232,7 +232,7 @@ made it, shown as grasp shows a change for review.
   (a hidden widget still takes space in a grid).
 - A commit shown from history loads through the same loader as
   `grasp <hash>^!`, into a read-only review: no checks are kept for
-  it in `.git/goreview/`.
+  it in `.git/grasp/`.
 - Blame is read once per file and revision, on first `b`, in the
   background; the margin shows "reading…" meanwhile.
 

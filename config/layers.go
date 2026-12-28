@@ -17,28 +17,47 @@ type Layer struct {
 	Name string
 	// Base is the file's path without its extension.
 	Base string
+	// Renamed, when set, is the base the file should have: the layer is
+	// read from the name the tool had before, as a repository's file
+	// is committed and isn't moved for it.
+	Renamed string
 }
+
+// oldRepositoryBase is the repository's file under the tool's old name.
+const oldRepositoryBase = ".goreview"
 
 // Layers are the configuration files that apply to the repository at
 // directory, lowest precedence first: the user's, the repository's shared
-// .goreview, and the private one beside the checks in .git/goreview/,
+// .grasp, and the private one beside the checks in .git/grasp/,
 // which worktrees of the repository share.
 func Layers(directory string) ([]Layer, error) {
 	var layers []Layer
 	if userDirectory, err := os.UserConfigDir(); err == nil {
-		layers = append(layers, Layer{Name: "user", Base: filepath.Join(userDirectory, "goreview", "config")})
+		layers = append(layers, Layer{Name: "user", Base: filepath.Join(userDirectory, "grasp", "config")})
 	}
 	root, err := exec.Command("git", "-C", directory, "rev-parse", "--show-toplevel").Output()
 	if err != nil {
 		return nil, fmt.Errorf("finding the repository root: %w", err)
 	}
-	layers = append(layers, Layer{Name: "repository", Base: filepath.Join(strings.TrimSpace(string(root)), ".goreview")})
+	layers = append(layers, repositoryLayer(strings.TrimSpace(string(root))))
 	common, err := exec.Command("git", "-C", directory, "rev-parse", "--path-format=absolute", "--git-common-dir").Output()
 	if err != nil {
 		return nil, fmt.Errorf("finding the repository's git folder: %w", err)
 	}
-	layers = append(layers, Layer{Name: "private", Base: filepath.Join(strings.TrimSpace(string(common)), "goreview", "config")})
+	layers = append(layers, Layer{Name: "private", Base: filepath.Join(strings.TrimSpace(string(common)), "grasp", "config")})
 	return layers, nil
+}
+
+// repositoryLayer is the repository's file in its root: .grasp, or
+// .goreview while only that is there.
+func repositoryLayer(root string) Layer {
+	layer := Layer{Name: "repository", Base: filepath.Join(root, ".grasp")}
+	current, _ := pick(layer.Base)
+	old, _ := pick(filepath.Join(root, oldRepositoryBase))
+	if current == "" && old != "" {
+		layer.Renamed, layer.Base = layer.Base, filepath.Join(root, oldRepositoryBase)
+	}
+	return layer
 }
 
 // LayerValues are what one configuration file sets.

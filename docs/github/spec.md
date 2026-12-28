@@ -45,7 +45,7 @@ back: notes as a review, replies, resolving, viewed files.
 ## Phases
 - [x] **Phase 1 — Open a pull request**: `grasp pr <number|url>` reads
   the pull request through `gh`, fetches its head and base into
-  `refs/goreview/`, and reviews `base...head`. `grasp pr` alone opens
+  `refs/grasp/`, and reviews `base...head`. `grasp pr` alone opens
   the current branch's pull request. A header shows number,
   title, author, branches and state; a key opens the description. `r`
   fetches again. The commit picker, checks, notes and export work as for
@@ -91,15 +91,15 @@ back: notes as a review, replies, resolving, viewed files.
 - The fetch uses the base repository's remote: the git remote whose URL
   matches the repository `gh` resolved. With no match, grasp stops and
   names the repository, rather than fetching from a guess.
-- `git fetch <remote> +refs/pull/<n>/head:refs/goreview/pr/<n>/head
-  +refs/heads/<base>:refs/goreview/pr/<n>/base`. GitHub serves
+- `git fetch <remote> +refs/pull/<n>/head:refs/grasp/pr/<n>/head
+  +refs/heads/<base>:refs/grasp/pr/<n>/base`. GitHub serves
   `refs/pull/<n>/head` from the base repository for forks too, so forks
   need no extra remote. Own refs leave the reviewer's branches and working
   tree alone, and keep the commits safe from `git gc`.
 - After fetching, the head ref must match `headRefOid`. If a
   push lands between the two calls, grasp reads the pull request again,
   once.
-- The diff is `refs/goreview/pr/<n>/base...refs/goreview/pr/<n>/head`, which
+- The diff is `refs/grasp/pr/<n>/base...refs/grasp/pr/<n>/head`, which
   is GitHub's own comparison (from the merge base). It goes to the existing
   `Loader` as arguments, so scope, checks, notes and reload work unchanged.
   `session.Commits` already handles `A...B`, so the commit picker lists the
@@ -119,7 +119,7 @@ back: notes as a review, replies, resolving, viewed files.
   navigation, as for any range today.
 - Otherwise the checkout is on another branch or behind, and grasp keeps
   a detached worktree at the head:
-  `git worktree add --detach <common-dir>/goreview/pr/<n> <head>`, moved
+  `git worktree add --detach <common-dir>/grasp/pr/<n> <head>`, moved
   with `git checkout --detach` on reload. The navigator and Ask AI run
   there.
 - A worktree is visible in `git worktree list`. `grasp pr -prune`
@@ -222,7 +222,7 @@ back: notes as a review, replies, resolving, viewed files.
 ### Since last review (phase 2)
 - "Last reviewed" is the head on show when the reviewer last checked or
   unchecked a change in that pull request, not just opened it.
-- It is kept as one ref, `refs/goreview/pr/<n>/seen`, and nothing else:
+- It is kept as one ref, `refs/grasp/pr/<n>/seen`, and nothing else:
   the ref is the record, and it keeps the commit from being collected after
   a force-push. (Planned with a `pulls.json` beside it as well; the ref
   alone holds all that is used.) `-prune` removes it with the others.
@@ -378,7 +378,7 @@ back: notes as a review, replies, resolving, viewed files.
   commit, the kind, the message and every comment. The review is submitted
   at once, never left pending.
 - **Posted once**: each posted note is remembered by its change id and the
-  note's text, in `.git/goreview/posted/<n>.json`. Sending again skips it.
+  note's text, in `.git/grasp/posted/<n>.json`. Sending again skips it.
   An edited note is new text, and is posted again.
 - **Threads**: right-click a thread's row for Reply… (the note editor's row
   takes the reply; Enter sends) and Resolve or Unresolve. GraphQL
@@ -396,7 +396,7 @@ back: notes as a review, replies, resolving, viewed files.
   `Reply`, `Resolve` and `MarkViewed` (GraphQL mutations). Pull requests
   now read `id`, and threads their node id. gh's errors name the call
   without its flags.
-- `github.Posted` in `.git/goreview/posted/<n>.json`: change id to a hash
+- `github.Posted` in `.git/grasp/posted/<n>.json`: change id to a hash
   of the note's text. Unreadable is an error, so nothing is posted twice.
 - `planReview` (cmd) loads the whole diff with the store's notes, so notes
   from every range of the pull request are found, not only the one on

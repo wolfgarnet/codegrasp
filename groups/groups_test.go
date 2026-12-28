@@ -201,7 +201,7 @@ func TestByFolder(t *testing.T) {
 }
 
 func TestSaving(t *testing.T) {
-	checks := filepath.Join(t.TempDir(), "goreview", "checks.json")
+	checks := filepath.Join(t.TempDir(), "grasp", "checks.json")
 	path := Path(checks, "main..feature")
 	assert.Equal(t, filepath.Join(filepath.Dir(checks), "groups"), filepath.Dir(path))
 	assert.NotEqual(t, path, Path(checks, "main..other"))

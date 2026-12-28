@@ -37,7 +37,7 @@ var keySections = []help.Section{
 	}},
 	{Name: "Notes and copying", Keys: []help.Key{
 		{Key: "c", Does: "write or edit the note on the change, or on the selected lines"},
-		{Key: "E", Does: "export every note as Markdown: copied, and written to .git/goreview/notes.md"},
+		{Key: "E", Does: "export every note as Markdown: copied, and written to .git/grasp/notes.md"},
 		{Key: "m", Does: "a Markdown file rendered, its flowcharts, sequence diagrams and charts drawn, or its diff again"},
 		{Key: "ctrl+c", Does: "copy the selection, or with none the change in focus"},
 		{Key: "ctrl+shift+c", Does: "copy the change in focus as Markdown, with its note"},

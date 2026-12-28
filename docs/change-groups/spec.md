@@ -36,7 +36,7 @@ The reviewer then:
   changes are found again after a reload, and mostly after a push. Checks
   already work this way.
 - **Saving:** grouping a large pull request takes the agent a minute or
-  more. The result is kept in `.git/goreview/groups/<key>.json`, and
+  more. The result is kept in `.git/grasp/groups/<key>.json`, and
   opening the review again costs nothing. The key is the range under
   review, the commit picked included (not the head: see phase 1 built).
 - **Responsiveness:** grouping runs in the background and can be
@@ -344,7 +344,7 @@ By file | By group                            zoom ▸ 2 of 3
 - In split rows, the bar is on the side that changed.
 
 ### Saving
-- `.git/goreview/groups/<key>.json` holds:
+- `.git/grasp/groups/<key>.json` holds:
   - the tree, with change IDs;
   - the agent's name, when it was made, and the counts of repairs.
 - One file per key; older keys are kept, as they are small.

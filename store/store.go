@@ -51,7 +51,7 @@ type document struct {
 }
 
 // Locate is where checks for the repository at directory are kept:
-// goreview/checks.json in git's common directory, so every worktree of a
+// grasp/checks.json in git's common directory, so every worktree of a
 // clone shares one set.
 func Locate(directory string) (string, error) {
 	output, err := exec.Command("git", "-C", directory, "rev-parse", "--path-format=absolute", "--git-common-dir").Output()
@@ -61,7 +61,7 @@ func Locate(directory string) (string, error) {
 		}
 		return "", fmt.Errorf("finding the git directory: %w", err)
 	}
-	return filepath.Join(strings.TrimSpace(string(output)), "goreview", "checks.json"), nil
+	return filepath.Join(strings.TrimSpace(string(output)), "grasp", "checks.json"), nil
 }
 
 // Open reads the checks at path. A missing file is an empty set. A file that

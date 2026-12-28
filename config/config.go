@@ -147,7 +147,7 @@ type Config struct {
 	// Requests are change requests, written while reading code.
 	Requests struct {
 		// Directory is where they are kept, from the repository's top;
-		// "" keeps them in .git/goreview/requests, out of the repository.
+		// "" keeps them in .git/grasp/requests, out of the repository.
 		Directory string `yaml:"directory"`
 		// Command runs an agent that carries a request out, editing the
 		// files: the program and its arguments, the request on its

@@ -11,7 +11,7 @@ import (
 )
 
 func TestAnswers(t *testing.T) {
-	path := AnswersPath(filepath.Join(t.TempDir(), "goreview", "checks.json"))
+	path := AnswersPath(filepath.Join(t.TempDir(), "grasp", "checks.json"))
 	answers, err := OpenAnswers(path)
 	require.NoError(t, err)
 	_, ok := answers.Latest("a.go", "Check", "explain")

@@ -27,7 +27,7 @@ questions, as they do now.
 - Indexing past revisions. Structure is for the working tree, as
   navigation is now. At another revision it is off and says so.
 - Sharing notes, marks or answers with a team. They stay in
-  `.git/goreview/`. Change requests are files, so they can be shared.
+  `.git/grasp/`. Change requests are files, so they can be shared.
 - Removing review. Review stays as it is, as one mode of the app.
 
 ## Assumptions & constraints
@@ -124,7 +124,7 @@ questions, as they do now.
 - From a selection, symbol, mark or an "improve" answer, `R` drafts a
   change request: the intent typed by the reader, or drafted by the
   agent from the answer and edited by the reader.
-- A request is a Markdown file in `.git/goreview/requests/` in the
+- A request is a Markdown file in `.git/grasp/requests/` in the
   format under design notes. The setting `requests.directory` can point
   it into the repository instead, where an agent picks it up.
 - `R` with nothing picked lists the requests in the left pane: open,
@@ -313,7 +313,7 @@ questions, as they do now.
   before; and notes on its lines.
 - The history is read in the background as the question goes, so
   asking never waits on git or gh; it is kept for follow-ups.
-- Answers are kept in `.git/goreview/answers.json` (`store.Answers`),
+- Answers are kept in `.git/grasp/answers.json` (`store.Answers`),
   keyed by path, symbol (Go `Name` or `Type.Method`, else the unit's
   name), kind and question; a question asked again replaces its answer.
   The text hash is of the unit's lines.
@@ -361,7 +361,7 @@ Differed from the plan:
   reads, with Copy, Send to agent, Done, Drop and Reopen; a click on a
   target goes to its code.
 - Settings: `requests.directory` (from the repository's top, inside it;
-  "" is `.git/goreview/requests`) and `requests.command`.
+  "" is `.git/grasp/requests`) and `requests.command`.
 
 Differed from the plan:
 - Sending: grasp's agent profiles are read-only by design (they may
@@ -550,10 +550,10 @@ tens of nodes and for hand-written flowcharts. The widget takes nodes
 and edges; grasp and the Mermaid parser only build them.
 
 ## Open questions
-- Do change requests go in `.git/goreview/` by default, or in the
-  repository where agents see them? Built: `.git/goreview/requests/`,
+- Do change requests go in `.git/grasp/` by default, or in the
+  repository where agents see them? Built: `.git/grasp/requests/`,
   with `requests.directory` to put them in the repository.
-- Should answers ever leave `.git/goreview/`, for example committed as
+- Should answers ever leave `.git/grasp/`, for example committed as
   docs?
 
 ## Revision history

@@ -11,10 +11,10 @@ import (
 // HeadRef and BaseRef are where a pull request's commits are fetched to.
 // Refs of grasp's own leave the reviewer's branches alone and keep the
 // commits from being collected.
-func HeadRef(number int) string { return fmt.Sprintf("refs/goreview/pr/%d/head", number) }
+func HeadRef(number int) string { return fmt.Sprintf("refs/grasp/pr/%d/head", number) }
 
 // BaseRef holds the tip of the pull request's base branch.
-func BaseRef(number int) string { return fmt.Sprintf("refs/goreview/pr/%d/base", number) }
+func BaseRef(number int) string { return fmt.Sprintf("refs/grasp/pr/%d/base", number) }
 
 // Opened is a pull request fetched and ready to review.
 type Opened struct {

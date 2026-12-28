@@ -24,7 +24,8 @@ diff/          runs and parses git diff
 review/        changes, checks and notes per file
 scope/         finds the code unit around a change (Go, JSON, brackets, indentation)
 session/       loads a review; commit ranges
-store/         checks and notes in .git/goreview/
+migrate/       moves what the old name, goreview, kept to the new places
+store/         checks and notes in .git/grasp/
 config/        YAML settings, user and repository
 export/        notes as Markdown
 navigate/      Go definitions and references (go/packages)

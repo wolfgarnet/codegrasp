@@ -418,6 +418,9 @@ func (app *app) settingsFiles() string {
 		default:
 			state = fmt.Sprintf("%s (%d set)", homeShort(read.File), len(read.Values))
 		}
+		if layer.Renamed != "" && read.File != "" {
+			state += " · rename it " + filepath.Base(layer.Renamed) + filepath.Ext(read.File)
+		}
 		lines = append(lines, fmt.Sprintf("%-*s  %s", nameWidth, layer.Name, state))
 	}
 	return strings.Join(lines, "\n")
