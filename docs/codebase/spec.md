@@ -550,9 +550,6 @@ tens of nodes and for hand-written flowcharts. The widget takes nodes
 and edges; goreview and the Mermaid parser only build them.
 
 ## Open questions
-- Mermaid beyond flowcharts: `pie` / `xychart` drawn with pixframe's
-  charts, later if asked for. Sequence diagrams are drawn (pixframe's
-  `docs/sequence/spec.md`).
 - Do change requests go in `.git/goreview/` by default, or in the
   repository where agents see them? Built: `.git/goreview/requests/`,
   with `requests.directory` to put them in the repository.
@@ -589,3 +586,6 @@ and edges; goreview and the Mermaid parser only build them.
 - v17 (2026-12-28): the keys question dropped: every phase is built,
   `m`'s clash with the notes export settled by moving the export to
   `E`.
+- v18 (2026-12-28): pixframe pinned with Mermaid `pie` and `xychart`
+  drawn as charts (pixframe's `docs/mermaid-charts/spec.md`), settling
+  the Mermaid question.

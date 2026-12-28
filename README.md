@@ -285,7 +285,7 @@ note on the change" without a change in focus.
 | `r` | reload: run the diff again, keeping checks and your place |
 | `c` | write or edit the note on the change, or with a selection, a note on the selected lines (Enter or a click elsewhere saves, Escape cancels, empty removes) |
 | `E` | export every note as Markdown: copied, and written to `.git/goreview/notes.md` |
-| `m` | a Markdown file rendered, its flowcharts and sequence diagrams drawn, or its diff again |
+| `m` | a Markdown file rendered, its flowcharts, sequence diagrams and charts drawn, or its diff again |
 | `g` | list the changes by group or by file |
 | `Shift`+`G` | group the changes by what they do, with the AI agent |
 | `-` `+` | broader or finer groups |
