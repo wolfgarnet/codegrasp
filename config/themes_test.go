@@ -11,7 +11,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/wolfgarnet/codegrasp/syntax"
+	"github.com/wolfgarnet/pixframe/syntax"
+
 	"github.com/wolfgarnet/codegrasp/themes"
 )
 

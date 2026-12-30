@@ -10,8 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/wolfgarnet/pixframe/look"
-
-	"github.com/wolfgarnet/codegrasp/syntax"
+	"github.com/wolfgarnet/pixframe/syntax"
 )
 
 func TestLiveThemeFollows(t *testing.T) {

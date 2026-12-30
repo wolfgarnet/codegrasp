@@ -5,8 +5,7 @@ import (
 	"strings"
 
 	"github.com/wolfgarnet/pixframe/look"
-
-	"github.com/wolfgarnet/codegrasp/syntax"
+	"github.com/wolfgarnet/pixframe/syntax"
 )
 
 // syntaxPrefix starts the names of the code's colours, one per kind.

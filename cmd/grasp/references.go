@@ -7,9 +7,9 @@ import (
 
 	"github.com/wolfgarnet/pixframe"
 	"github.com/wolfgarnet/pixframe/markdown"
+	"github.com/wolfgarnet/pixframe/syntax"
 
 	"github.com/wolfgarnet/codegrasp/navigate"
-	"github.com/wolfgarnet/codegrasp/syntax"
 )
 
 // referenceItem is a place to list in the references panel: a

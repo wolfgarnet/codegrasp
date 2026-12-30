@@ -12,10 +12,10 @@ import (
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
 	"gopkg.in/yaml.v3"
 
+	"github.com/wolfgarnet/pixframe/syntax"
 	"github.com/wolfgarnet/pixframe/textedit/editor"
 
 	"github.com/wolfgarnet/codegrasp/scope"
-	"github.com/wolfgarnet/codegrasp/syntax"
 )
 
 // fileTypesKey is the setting edited as rows rather than as YAML.

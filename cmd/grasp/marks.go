@@ -9,10 +9,10 @@ import (
 	"github.com/ebitenui/ebitenui/widget"
 
 	"github.com/wolfgarnet/pixframe/markdown"
+	"github.com/wolfgarnet/pixframe/syntax/units"
 
 	"github.com/wolfgarnet/codegrasp/browse"
 	"github.com/wolfgarnet/codegrasp/review"
-	"github.com/wolfgarnet/codegrasp/scope"
 )
 
 // untagged heads the notes with no tag in the marks list.
@@ -71,7 +71,7 @@ func symbolFinder(file *review.File) review.SymbolFinder {
 			_, newSide := file.Diff.Sides()
 			source, read = newSide.Source, true
 		}
-		unit, ok := scope.FindGoSymbol(source, name)
+		unit, ok := units.FindGoSymbol(source, name)
 		return unit.First + 1, unit.Last + 1, ok
 	}
 }
@@ -86,7 +86,7 @@ func (app *app) placeNotesOn(file *review.File) {
 func (app *app) anchorNote(file *review.File, note *review.RangeNote) {
 	if note.Side == review.SideNew && path.Ext(note.Path) == ".go" {
 		_, newSide := file.Diff.Sides()
-		if name, ok := scope.GoSymbol(newSide.Source, note.First-1); ok {
+		if name, ok := units.GoSymbol(newSide.Source, note.First-1); ok {
 			note.Symbol = name
 		}
 	}

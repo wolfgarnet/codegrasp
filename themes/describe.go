@@ -30,6 +30,7 @@ var ColourGroups = []ColourGroup{
 		{"problem", "a problem in the footer; removedMarker's colour where left out"},
 		{"link", "links in Markdown; note's colour where left out"},
 		{"tag", "the names of tags in front of a table cell or a field; accent's colour where left out"},
+		{"warning", "a table cell that wants a look; modifiedMarker's colour where left out"},
 		{"highlight", "keys on the help page; fresh's colour where left out"},
 		{"matchText", "the letters the command line matched; note's colour where left out"},
 		{"border", "round tooltips, boxes and the file list's edge; tickChecked's colour where left out"},

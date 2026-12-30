@@ -12,21 +12,23 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/wolfgarnet/pixframe/syntax"
+	"github.com/wolfgarnet/pixframe/syntax/units"
+
 	"github.com/wolfgarnet/codegrasp/diff"
 	"github.com/wolfgarnet/codegrasp/review"
-	"github.com/wolfgarnet/codegrasp/syntax"
 )
 
-// Kind names a way of finding code units.
-type Kind string
+// Kind names a way of finding code units: one of pixframe's, Auto or Lines.
+type Kind = units.Way
 
 const (
 	// Auto picks by file name and content: Go for .go files, JSON for
 	// content that parses as JSON, indentation for everything else.
 	Auto        Kind = ""
-	Go          Kind = "go"
-	JSON        Kind = "json"
-	Indentation Kind = "indentation"
+	Go               = units.Go
+	JSON             = units.JSON
+	Indentation      = units.Indentation
 	// Lines finds no units: only fixed lines either side of a change.
 	Lines Kind = "lines"
 )
@@ -51,22 +53,7 @@ func folding(kind Kind, name string) Kind {
 		return kind
 	}
 	language, _ := syntax.Lookup(string(kind))
-	return languageFolding(language, name)
-}
-
-// languageFolding is how a language finds units: Go's and JSON's finders,
-// brackets for TypeScript, JavaScript and CSS, else indentation.
-func languageFolding(language syntax.Language, name string) Kind {
-	switch language {
-	case syntax.Go:
-		return Go
-	case syntax.JSON:
-		return JSON
-	}
-	if kind, ok := bracketKind(string(language), name); ok {
-		return kind
-	}
-	return Indentation
+	return units.WayFor(language, name)
 }
 
 // Settings tune the context.
@@ -112,19 +99,15 @@ var DefaultSettings = Settings{
 	ColourMaxBytes:      syntax.DefaultMaxBytes,
 }
 
-// span is an inclusive line range in one side of a file.
-type span struct {
-	first int
-	last  int
-}
-
-func (unit span) size() int { return unit.last - unit.first + 1 }
-
-// finder finds the units around a range of lines in one side of a file. It
-// returns the spans to keep and whether they show the units whole; false
-// (including no spans at all) asks for fixed lines around the change too.
-type finder interface {
-	around(first int, last int) ([]span, bool)
+// limits are the settings as the finder takes them.
+func (settings Settings) limits() units.Limits {
+	return units.Limits{
+		Go:          settings.GoMaxLines,
+		JSON:        settings.JSONMaxLines,
+		Brackets:    settings.BracketsMaxLines,
+		Indentation: settings.IndentationMaxLines,
+		TabWidth:    settings.TabWidth,
+	}
 }
 
 // Apply sets file.Keep from the units around each of its changes, and
@@ -141,33 +124,29 @@ func Apply(file *review.File, settings Settings) {
 	if len(file.Changes) == 0 {
 		return
 	}
-	oldFinder := newFinder(kind, oldSide.Source, settings)
-	newFinder := newFinder(kind, newSide.Source, settings)
+	oldFinder := units.NewFinder(kind, oldSide.Source, settings.limits())
+	newFinder := units.NewFinder(kind, newSide.Source, settings.limits())
 
 	for _, change := range file.Changes {
 		complete := true
 		found := false
 		for _, side := range []struct {
 			side   diff.Side
-			finder finder
+			finder *units.Finder
 		}{{oldSide, oldFinder}, {newSide, newFinder}} {
 			first, last, ok := linesOnSide(side.side, change)
 			if !ok {
 				continue
 			}
-			if side.finder == nil {
-				complete = false
-				continue
-			}
-			spans, whole := side.finder.around(first, last)
+			spans, whole := side.finder.Around(first, last)
 			if len(spans) > 0 {
 				found = true
 			}
 			complete = complete && whole
 			for _, unit := range spans {
 				file.Keep = append(file.Keep, review.Range{
-					First: side.side.Lines[unit.first],
-					Last:  side.side.Lines[unit.last],
+					First: side.side.Lines[unit.First],
+					Last:  side.side.Lines[unit.Last],
 				})
 			}
 		}
@@ -207,7 +186,8 @@ func Detect(file *diff.File, newSide diff.Side, oldSide diff.Side, fileTypes map
 	case ".json", ".jsonc":
 		return JSON
 	}
-	if kind, ok := bracketKind(string(syntax.Guess(name, "")), name); ok {
+	switch kind := units.WayFor(syntax.Guess(name, ""), name); kind {
+	case units.Script, units.ScriptJSX, units.CSS, units.SCSS:
 		return kind
 	}
 	if syntax.IsJSON(sourceOf(file, newSide, oldSide)) {
@@ -283,30 +263,4 @@ func Matches(pattern string, name string) bool {
 	}
 	matched, err := path.Match(pattern, target)
 	return err == nil && matched
-}
-
-func newFinder(kind Kind, source string, settings Settings) finder {
-	if source == "" {
-		return nil
-	}
-	switch kind {
-	case Go:
-		if units := newGoFinder(source, settings.GoMaxLines); units != nil {
-			return units
-		}
-		return newIndentationFinder(source, settings)
-	case JSON:
-		if units := newJSONFinder(source, settings.JSONMaxLines); units != nil {
-			return units
-		}
-		return newIndentationFinder(source, settings)
-	case Script, ScriptJSX, CSS, SCSS:
-		if units := newBracketFinder(source, kind, settings.BracketsMaxLines); units != nil {
-			return units
-		}
-		return newIndentationFinder(source, settings)
-	case Indentation:
-		return newIndentationFinder(source, settings)
-	}
-	return nil
 }

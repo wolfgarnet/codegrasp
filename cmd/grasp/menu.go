@@ -5,6 +5,8 @@ import (
 	"hash/fnv"
 	"strings"
 
+	"github.com/wolfgarnet/pixframe/syntax/units"
+
 	"github.com/wolfgarnet/codegrasp/ask"
 	"github.com/wolfgarnet/codegrasp/codeview"
 	"github.com/wolfgarnet/codegrasp/diff"
@@ -339,7 +341,7 @@ func (app *app) unitTarget(target codeview.Target) (unitAsk, bool) {
 	}
 	settings := app.loader.Scope
 	kind := scope.Detect(file.Diff, newSide, oldSide, settings.FileTypes)
-	unit, ok := scope.Enclosing(side.Source, kind, line, settings.TabWidth)
+	unit, ok := units.EnclosingBy(kind, side.Source, line, settings.TabWidth)
 	if !ok {
 		return unitAsk{}, false
 	}

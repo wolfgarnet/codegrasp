@@ -5,8 +5,7 @@ import (
 	"image/color"
 
 	"github.com/wolfgarnet/pixframe/markdown"
-
-	"github.com/wolfgarnet/codegrasp/syntax"
+	"github.com/wolfgarnet/pixframe/syntax"
 )
 
 // markdownStyle colours Markdown, in descriptions and AI answers, from the

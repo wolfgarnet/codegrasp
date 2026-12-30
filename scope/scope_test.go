@@ -7,9 +7,11 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/wolfgarnet/pixframe/syntax"
+	"github.com/wolfgarnet/pixframe/syntax/units"
+
 	"github.com/wolfgarnet/codegrasp/diff"
 	"github.com/wolfgarnet/codegrasp/review"
-	"github.com/wolfgarnet/codegrasp/syntax"
 )
 
 // fileOf builds a diff file from lines written as "+text", "-text" or " text".
@@ -372,14 +374,14 @@ func TestDetectLanguages(t *testing.T) {
 		fileTypes map[string]Kind
 		want      Kind
 	}{
-		{name: "typescript by brackets", path: "src/a.ts", want: Script},
-		{name: "tsx may hold elements", path: "src/App.tsx", want: ScriptJSX},
-		{name: "javascript may hold elements", path: "a.js", want: ScriptJSX},
-		{name: "jsx", path: "a.jsx", want: ScriptJSX},
-		{name: "css", path: "src/index.css", want: CSS},
-		{name: "scss has line comments", path: "a.scss", want: SCSS},
+		{name: "typescript by brackets", path: "src/a.ts", want: units.Script},
+		{name: "tsx may hold elements", path: "src/App.tsx", want: units.ScriptJSX},
+		{name: "javascript may hold elements", path: "a.js", want: units.ScriptJSX},
+		{name: "jsx", path: "a.jsx", want: units.ScriptJSX},
+		{name: "css", path: "src/index.css", want: units.CSS},
+		{name: "scss has line comments", path: "a.scss", want: units.SCSS},
 		{name: "yaml folds by indentation", path: "ci.yml", want: Indentation},
-		{name: "typescript named for another extension", path: "a.foo", fileTypes: map[string]Kind{"*.foo": "ts"}, want: Script},
+		{name: "typescript named for another extension", path: "a.foo", fileTypes: map[string]Kind{"*.foo": "ts"}, want: units.Script},
 		{name: "jsonc by extension", path: "wrangler.jsonc", want: JSON},
 		{name: "a language named folds by indentation", path: "a.tmpl", fileTypes: map[string]Kind{"*.tmpl": "html"}, want: Indentation},
 		{name: "go named as a language folds as go", path: "a.tmpl", fileTypes: map[string]Kind{"*.tmpl": "golang"}, want: Go},

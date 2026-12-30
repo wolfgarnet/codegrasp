@@ -19,11 +19,11 @@ import (
 	"github.com/wolfgarnet/pixframe/look"
 	"github.com/wolfgarnet/pixframe/markdown"
 	"github.com/wolfgarnet/pixframe/palette"
+	"github.com/wolfgarnet/pixframe/syntax"
 	"github.com/wolfgarnet/pixframe/textedit/editor"
 	"github.com/wolfgarnet/pixframe/widgets"
 
 	"github.com/wolfgarnet/codegrasp/config"
-	"github.com/wolfgarnet/codegrasp/syntax"
 	"github.com/wolfgarnet/codegrasp/themes"
 )
 

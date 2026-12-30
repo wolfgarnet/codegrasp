@@ -10,8 +10,9 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/wolfgarnet/pixframe/syntax"
+
 	"github.com/wolfgarnet/codegrasp/diff"
-	"github.com/wolfgarnet/codegrasp/syntax"
 )
 
 // Change is a maximal run of added and removed lines: the unit that is

@@ -13,6 +13,7 @@ import (
 
 	"github.com/wolfgarnet/pixframe"
 	"github.com/wolfgarnet/pixframe/markdown"
+	"github.com/wolfgarnet/pixframe/syntax/units"
 	"github.com/wolfgarnet/pixframe/widgets"
 
 	"github.com/wolfgarnet/codegrasp/ask"
@@ -688,7 +689,7 @@ func (app *app) unitName(file *review.File, change int) string {
 		return ""
 	}
 	settings := app.loader.Scope
-	unit, ok := scope.Enclosing(side.Source, scope.Detect(file.Diff, newSide, oldSide, settings.FileTypes), line, settings.TabWidth)
+	unit, ok := units.EnclosingBy(scope.Detect(file.Diff, newSide, oldSide, settings.FileTypes), side.Source, line, settings.TabWidth)
 	if !ok {
 		return ""
 	}

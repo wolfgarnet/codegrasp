@@ -7,8 +7,7 @@ import (
 	"slices"
 
 	"github.com/wolfgarnet/pixframe/look"
-
-	"github.com/wolfgarnet/codegrasp/syntax"
+	"github.com/wolfgarnet/pixframe/syntax"
 )
 
 // GroupsName is the name of the group colours in the settings files: a

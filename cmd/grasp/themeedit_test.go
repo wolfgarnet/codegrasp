@@ -9,10 +9,10 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/wolfgarnet/pixframe/look"
+	"github.com/wolfgarnet/pixframe/syntax"
 	"github.com/wolfgarnet/pixframe/widgets"
 
 	"github.com/wolfgarnet/codegrasp/config"
-	"github.com/wolfgarnet/codegrasp/syntax"
 	"github.com/wolfgarnet/codegrasp/themes"
 )
 

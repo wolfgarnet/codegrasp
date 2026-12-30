@@ -8,13 +8,14 @@ import (
 	"strings"
 	"time"
 
+	"github.com/wolfgarnet/pixframe/syntax/units"
+
 	"github.com/wolfgarnet/codegrasp/ask"
 	"github.com/wolfgarnet/codegrasp/browse"
 	"github.com/wolfgarnet/codegrasp/codeview"
 	"github.com/wolfgarnet/codegrasp/github"
 	"github.com/wolfgarnet/codegrasp/navigate"
 	"github.com/wolfgarnet/codegrasp/review"
-	"github.com/wolfgarnet/codegrasp/scope"
 	"github.com/wolfgarnet/codegrasp/store"
 )
 
@@ -135,7 +136,7 @@ func (app *app) readingSelection(target codeview.Target, unit unitAsk, hasUnit b
 func unitSymbol(file *review.File, unit unitAsk) string {
 	if path.Ext(file.Diff.NewPath) == ".go" {
 		_, newSide := file.Diff.Sides()
-		if name, ok := scope.GoSymbol(newSide.Source, file.Diff.Lines[unit.first].New-1); ok {
+		if name, ok := units.GoSymbol(newSide.Source, file.Diff.Lines[unit.first].New-1); ok {
 			return name
 		}
 	}

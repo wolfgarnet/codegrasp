@@ -8,8 +8,9 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/wolfgarnet/pixframe/syntax"
+
 	"github.com/wolfgarnet/codegrasp/diff"
-	"github.com/wolfgarnet/codegrasp/syntax"
 )
 
 // fileOf builds a diff file from lines written as "+text", "-text" or " text",

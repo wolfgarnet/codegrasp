@@ -9,8 +9,7 @@ import (
 	"maps"
 
 	"github.com/wolfgarnet/pixframe/look"
-
-	"github.com/wolfgarnet/codegrasp/syntax"
+	"github.com/wolfgarnet/pixframe/syntax"
 )
 
 // Theme is the window's colours: the chrome every window has, then the
@@ -72,6 +71,7 @@ var roleDefaults = map[string]string{
 	"border":            "tickChecked",
 	"tooltipBackground": "foldBackground",
 	"tag":               "accent",
+	"warning":           "modifiedMarker",
 }
 
 // RoleDefaults are the colours the window's roles follow; see look.Roled.

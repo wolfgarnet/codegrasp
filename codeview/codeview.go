@@ -22,11 +22,11 @@ import (
 
 	"github.com/wolfgarnet/pixframe/look"
 	"github.com/wolfgarnet/pixframe/notice"
+	"github.com/wolfgarnet/pixframe/syntax"
 
 	"github.com/wolfgarnet/codegrasp/diff"
 	"github.com/wolfgarnet/codegrasp/export"
 	"github.com/wolfgarnet/codegrasp/review"
-	"github.com/wolfgarnet/codegrasp/syntax"
 	"github.com/wolfgarnet/codegrasp/themes"
 )
 

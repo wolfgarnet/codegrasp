@@ -86,8 +86,8 @@ themes: {}            # your own themes, each a base, built-in or yours, and
                       # another colour where left out: notice (fresh),
                       # problem (removedMarker), link (note), highlight
                       # (fresh), matchText (note), border (tickChecked),
-                      # tooltipBackground (foldBackground), tag (accent);
-                      # under syntax:
+                      # tooltipBackground (foldBackground), tag (accent),
+                      # warning (modifiedMarker); under syntax:
                       # plain keyword string number comment builtin
                       # function, and type constant operator punctuation
                       # tag attribute decorator, which

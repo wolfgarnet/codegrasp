@@ -22,7 +22,8 @@ cmd/grasp/  the app: window, file list, panels, wiring
 codeview/      the code view widget: rows, folds, keys, mouse, drawing
 diff/          runs and parses git diff
 review/        changes, checks and notes per file
-scope/         finds the code unit around a change (Go, JSON, brackets, indentation)
+scope/         what stays visible around a change: file types and settings over
+               pixframe's syntax/units
 session/       loads a review; commit ranges
 migrate/       moves what the old name, goreview, kept to the new places
 store/         checks and notes in .git/grasp/
@@ -35,7 +36,6 @@ activity/      what a team did: commits per person and period, for charts
 github/        pull requests through gh: read, fetch, worktree
 browse/        a repository's files at a revision, as a tree, to read
 requests/      change requests: Markdown for an agent, targets by text hash
-syntax/        highlighting: Go and JSON our own, the rest through chroma
 themes/        grasp's colours on top of pixframe/look; the built-in themes
 sample.go      embeds grasp.sample.yaml for the settings' comments
 docs/          living specs
@@ -69,9 +69,8 @@ docs/          living specs
   range notes, threads, the header and footer, the review's keys.
 - Something missing in the component is added in pixframe, not worked around
   here.
-- `codeview/`, `syntax/` and `scope/` still hold their own copies until they
-  are moved over: see pixframe's `docs/code-view/spec.md`. Add nothing general
-  to them meanwhile.
+- `codeview/` still holds its own copy until it is moved over: see pixframe's
+  `docs/code-view/spec.md`. Add nothing general to it meanwhile.
 
 ## Conventions
 

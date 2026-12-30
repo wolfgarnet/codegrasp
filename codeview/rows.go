@@ -4,9 +4,10 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"github.com/wolfgarnet/pixframe/syntax"
+
 	"github.com/wolfgarnet/codegrasp/diff"
 	"github.com/wolfgarnet/codegrasp/review"
-	"github.com/wolfgarnet/codegrasp/syntax"
 )
 
 // RowKind says what a visible row shows.

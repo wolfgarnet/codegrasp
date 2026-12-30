@@ -13,8 +13,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/wolfgarnet/pixframe/look"
-
-	"github.com/wolfgarnet/codegrasp/syntax"
+	"github.com/wolfgarnet/pixframe/syntax"
 )
 
 // update writes the pinned file from the themes as they are, instead of
@@ -74,6 +73,7 @@ var pinnedRoles = map[string]string{
 	"border":            "tickChecked",
 	"tooltipBackground": "foldBackground",
 	"tag":               "accent",
+	"warning":           "modifiedMarker",
 }
 
 // TestBuiltinThemesArePinned keeps every colour name, and every colour of

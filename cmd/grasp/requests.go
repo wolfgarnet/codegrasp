@@ -13,13 +13,13 @@ import (
 	"github.com/ebitenui/ebitenui/widget"
 
 	"github.com/wolfgarnet/pixframe/markdown"
+	"github.com/wolfgarnet/pixframe/syntax/units"
 	"github.com/wolfgarnet/pixframe/widgets"
 
 	"github.com/wolfgarnet/codegrasp/ask"
 	"github.com/wolfgarnet/codegrasp/browse"
 	"github.com/wolfgarnet/codegrasp/requests"
 	"github.com/wolfgarnet/codegrasp/review"
-	"github.com/wolfgarnet/codegrasp/scope"
 )
 
 // requestsPane is the change requests in the left pane, in place of the
@@ -119,7 +119,7 @@ func lineSymbol(file *review.File, index int) string {
 		return ""
 	}
 	_, newSide := file.Diff.Sides()
-	name, _ := scope.GoSymbol(newSide.Source, file.Diff.Lines[index].New-1)
+	name, _ := units.GoSymbol(newSide.Source, file.Diff.Lines[index].New-1)
 	return name
 }
 

@@ -50,8 +50,8 @@ github.com/stretchr/testify v1.11.1 h1:7s2iGBzp5EwR7/aIZr8ao5+dra3wiQyKjjFuvgVKu
 github.com/stretchr/testify v1.11.1/go.mod h1:wZwfW3scLgRK+23gO65QZefKpKQRnfz6sD981Nm4B6U=
 github.com/wolfgarnet/ebitenui v0.0.0-20261228115317-7994d547e0c9 h1:ATPyb/4qFW0ScOKqkGPAGs7wBO3xFDQkpjnD+f8RoC0=
 github.com/wolfgarnet/ebitenui v0.0.0-20261228115317-7994d547e0c9/go.mod h1:QiJoDflkWoBv4V/LKErS3cgzTZHrXDQyqajef7IA8vM=
-github.com/wolfgarnet/pixframe v0.0.0-20261228115358-f2d5e89bc254 h1:TjisYwEc/GIHoeFD6ulNWzy6dELngIv/5wKLoEC9hfY=
-github.com/wolfgarnet/pixframe v0.0.0-20261228115358-f2d5e89bc254/go.mod h1:2Dwuz/eoVAd+5HGNx9IDD8EiIArKJKicxsgb3Al1Y5k=
+github.com/wolfgarnet/pixframe v0.0.0-20261230091126-906f5621acf0 h1:UUhD6wEX2ec0/msZWR25JfeO+iW6Ny6nSdXkdHW5hRs=
+github.com/wolfgarnet/pixframe v0.0.0-20261230091126-906f5621acf0/go.mod h1:/xJpzxDHVPEO4aFISSRKMmf1cGbAVBDnMdy1Cs2ewHI=
 golang.design/x/clipboard v0.7.0 h1:4Je8M/ys9AJumVnl8m+rZnIvstSnYj1fvzqYrU3TXvo=
 golang.design/x/clipboard v0.7.0/go.mod h1:PQIvqYO9GP29yINEfsEn5zSQKAz3UgXmZKzDA6dnq2E=
 golang.org/x/exp v0.0.0-20250305212735-054e65f0b394 h1:nDVHiLt8aIbd/VzvPWN6kSOPE7+F/fNFDSXLVYkE/Iw=
