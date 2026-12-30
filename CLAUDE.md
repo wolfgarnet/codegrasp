@@ -58,6 +58,21 @@ docs/          living specs
   `GOWORK=off go mod download -json github.com/wolfgarnet/ebitenui@<commit>`,
   and put its `Version` in the `replace` line.
 
+## Viewing and browsing code
+
+- pixframe's code component (`code`, `syntax`, `syntax/units`) is the
+  authority on viewing and browsing code. What both reading and reviewing
+  need belongs there, never here: drawing code, scrolling, selection, search,
+  folds, diff colours, side by side, names under the mouse, margins, the
+  file tree.
+- Only what is about reviewing is written here, on top of it: checks, groups,
+  range notes, threads, the header and footer, the review's keys.
+- Something missing in the component is added in pixframe, not worked around
+  here.
+- `codeview/`, `syntax/` and `scope/` still hold their own copies until they
+  are moved over: see pixframe's `docs/code-view/spec.md`. Add nothing general
+  to them meanwhile.
+
 ## Conventions
 
 - Standard Go naming. Short lowercase file names.
