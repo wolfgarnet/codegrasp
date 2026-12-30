@@ -1,7 +1,6 @@
 # Text zoom
 
-Status: **phase 3 done**. Phases wait for
-confirmation.
+Status: **done**: all four phases built.
 
 ## Goal
 Text gets larger or smaller while grasp runs, pane by pane: the pane
@@ -116,6 +115,22 @@ under the mouse zooms, the others stay. Today the size is
   files stay as written. Used at the next start.
 - Tests: kept and read again; a file that can't be read starts at 100%
   and says so.
+- **Built:**
+  - `store.Zooms` (`store/zoom.go`): the factors by kind, "code",
+    "list", "panel", "markdown", read and written whole; the folder
+    made when missing.
+  - At the start the zooms are put back quietly, with no notice, before
+    the panes are built. A factor out of bounds is kept within them;
+    a kind not in the file stays at 100%.
+  - Every change writes the file, the factors rounded to hundredths.
+    A failure to write is said once, as a problem; the zoom still
+    works.
+  - A file that can't be read is a warning at the start, "every text
+    size starts at 100%"; it is written over at the next change.
+  - No user folder (os.UserConfigDir fails): nothing kept.
+  - Tests: the store's read, write, missing and unreadable file; the
+    app putting the zooms back quietly, within bounds, and keeping
+    each change; a file that can't be read; no folder.
 
 ## Design notes
 - Each pane is built with its own `widgets.Zoom`'s kit, so its lists'
@@ -128,7 +143,7 @@ under the mouse zooms, the others stay. Today the size is
 
 ## Open questions
 - Remember the zoom across starts (phase 4), or start each time at
-  `display.fontSize`? Proposed: remember, as state of the user's, not a
+  `display.fontSize`? Decided: remember, as state of the user's, not a
   setting.
 - A whole-window zoom too, say Ctrl+Shift+=? Proposed: not now; see
   Non-goals.
@@ -142,3 +157,5 @@ under the mouse zooms, the others stay. Today the size is
   follows accent.
 - v3 (2026-12-28): phase 3 built; with the mouse out, the keys zoom
   the code; a grid's stretched row no longer reaches up over others.
+- v4 (2026-12-28): phase 4 built: each pane's zoom kept in
+  `~/.config/grasp/zoom.json`. All phases done.

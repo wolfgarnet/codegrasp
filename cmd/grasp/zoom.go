@@ -3,12 +3,15 @@ package main
 import (
 	"fmt"
 	"image"
+	"math"
 
 	"github.com/ebitenui/ebitenui/widget"
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
 
 	"github.com/wolfgarnet/pixframe/widgets"
+
+	"github.com/wolfgarnet/codegrasp/store"
 )
 
 // newCodeZoom is the code view's own zoom: over its face, so a change
@@ -20,7 +23,7 @@ func (app *app) newCodeZoom(codeFace *text.GoTextFace) {
 		if zoomed, ok := (*app.codeZoom.Kit().TextFace()).(*text.GoTextFace); ok {
 			app.view.SetFace(zoomed)
 		}
-		app.notices.Notify(fmt.Sprintf("Code %.0f%%", factor*100))
+		app.zoomed("Code", factor)
 	}
 }
 
@@ -41,9 +44,64 @@ func (app *app) newPaneZoom(name string, changed func()) *widgets.Zoom {
 		if changed != nil {
 			changed()
 		}
-		app.notices.Notify(fmt.Sprintf("%s %.0f%%", name, factor*100))
+		app.zoomed(name, factor)
 	}
 	return zoom
+}
+
+// zoomed says a pane's new size, by its name, and keeps the zooms; not
+// while they are put back at the start.
+func (app *app) zoomed(name string, factor float64) {
+	if app.restoringZooms {
+		return
+	}
+	app.notices.Notify(fmt.Sprintf("%s %.0f%%", name, factor*100))
+	app.saveZooms()
+}
+
+// paneZooms are the zooms by the names they are kept under.
+func (app *app) paneZooms() map[string]*widgets.Zoom {
+	return map[string]*widgets.Zoom{
+		"code": app.codeZoom, "list": app.leftZoom, "panel": app.belowZoom, "markdown": app.markdownZoom,
+	}
+}
+
+// restoreZooms puts back the zooms kept at path, quietly; "" keeps
+// none. A file that can't be read leaves every pane at 100%, and the
+// problem is given to say.
+func (app *app) restoreZooms(path string) error {
+	app.zoomsPath = path
+	if path == "" {
+		return nil
+	}
+	kept, err := store.ReadZooms(path)
+	app.restoringZooms = true
+	defer func() { app.restoringZooms = false }()
+	for name, zoom := range app.paneZooms() {
+		if factor, ok := kept[name]; ok && zoom != nil {
+			zoom.Set(factor)
+		}
+	}
+	return err
+}
+
+// saveZooms keeps every pane's zoom for the next start. A failure is
+// said once: the zoom still works, only not kept.
+func (app *app) saveZooms() {
+	if app.zoomsPath == "" {
+		return
+	}
+	zooms := store.Zooms{}
+	for name, zoom := range app.paneZooms() {
+		if zoom != nil {
+			// Rounded, as steps add up to 1.2000000000000002.
+			zooms[name] = math.Round(zoom.Factor()*100) / 100
+		}
+	}
+	if err := store.WriteZooms(app.zoomsPath, zooms); err != nil && !app.zoomsUnsaved {
+		app.zoomsUnsaved = true
+		app.notices.SetProblem(err.Error() + " (the text sizes won't be kept)")
+	}
 }
 
 // leftKit and leftFace are what the left pane is built with: its zoom's.

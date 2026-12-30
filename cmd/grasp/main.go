@@ -201,6 +201,9 @@ func main() {
 	app.view.OnReload = app.reload
 	app.face = &listFace
 	app.window.Face = &listFace
+	if err := app.restoreZooms(store.ZoomsPath(userConfig)); err != nil {
+		report.Warnings = append(report.Warnings, err.Error()+" (every text size starts at 100%)")
+	}
 	app.newCommitPicker(app.leftFace())
 	app.view.OnStepCommit = app.stepCommit
 	agent, agentErr := ask.Choose(settings.AI.Agent, settings.AI.Command, exec.LookPath)
@@ -311,6 +314,11 @@ type app struct {
 	// the left pane, the panels below, and Markdown rendered in the
 	// code's place.
 	leftZoom, belowZoom, markdownZoom *widgets.Zoom
+	// zoomsPath is where the zooms are kept, "" for nowhere;
+	// restoringZooms says they are being put back, so nothing is said
+	// or saved; zoomsUnsaved that saving them failed, said once.
+	zoomsPath                    string
+	restoringZooms, zoomsUnsaved bool
 	// banner is the row above the code: the pull request's header, or empty.
 	banner *widget.Container
 	// notices are the window's notice and problem; the code view draws

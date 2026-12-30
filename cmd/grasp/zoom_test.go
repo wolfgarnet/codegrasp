@@ -2,6 +2,8 @@ package main
 
 import (
 	"image"
+	"os"
+	"path/filepath"
 	"testing"
 
 	"github.com/ebitenui/ebitenui"
@@ -13,6 +15,8 @@ import (
 
 	"github.com/wolfgarnet/pixframe/markdown/document"
 	"github.com/wolfgarnet/pixframe/widgets"
+
+	"github.com/wolfgarnet/codegrasp/store"
 )
 
 func TestCodeZoom(t *testing.T) {
@@ -114,5 +118,39 @@ func TestZoomAt(t *testing.T) {
 		assert.True(t, overText)
 		zoom, _ := application.zoomAt(image.Pt(-5, -5), true)
 		assert.Same(t, application.markdownZoom, zoom, "out of the window: the Markdown")
+	})
+}
+
+func TestZoomsKept(t *testing.T) {
+	path := store.ZoomsPath(t.TempDir())
+	require.NoError(t, store.WriteZooms(path, store.Zooms{"code": 1.5, "list": 0.8, "markdown": 9}))
+
+	application := groupsApp(t, t.TempDir(), echoAgent)
+	base := application.view.Face().Size
+	require.NoError(t, application.restoreZooms(path))
+	assert.InDelta(t, 1.5*base, application.view.Face().Size, 0.001, "the code as it was left")
+	assert.Equal(t, 0.8, application.leftZoom.Factor())
+	assert.Equal(t, 1.0, application.belowZoom.Factor(), "one not kept at 100%")
+	assert.Equal(t, 3.0, application.markdownZoom.Factor(), "kept within the bounds")
+	assert.Empty(t, application.notices.Notice(), "put back quietly")
+
+	application.belowZoom.Step(2)
+	zooms, err := store.ReadZooms(path)
+	require.NoError(t, err)
+	assert.Equal(t, store.Zooms{"code": 1.5, "list": 0.8, "panel": 1.2, "markdown": 3}, zooms, "each change kept")
+
+	t.Run("a file that can't be read: 100%, and said", func(t *testing.T) {
+		broken := store.ZoomsPath(t.TempDir())
+		require.NoError(t, os.MkdirAll(filepath.Dir(broken), 0o755))
+		require.NoError(t, os.WriteFile(broken, []byte("{"), 0o644))
+		application := groupsApp(t, t.TempDir(), echoAgent)
+		assert.Error(t, application.restoreZooms(broken))
+		assert.Equal(t, 1.0, application.codeZoom.Factor())
+	})
+	t.Run("no folder: nothing kept", func(t *testing.T) {
+		application := groupsApp(t, t.TempDir(), echoAgent)
+		require.NoError(t, application.restoreZooms(""))
+		application.codeZoom.Step(1)
+		assert.Equal(t, "Code 110%", application.notices.Notice())
 	})
 }
