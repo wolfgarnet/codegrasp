@@ -45,7 +45,8 @@ type browseHistory struct {
 type historyRow struct {
 	commit int
 	more   bool
-	// echo is set on the row the code selected, as browseRow's.
+	// echo is set on the row the code selected: the list tells of that
+	// selection a tick later, and it must not be shown again.
 	echo bool
 }
 
@@ -107,8 +108,8 @@ func (app *app) openHistory(path bool) {
 // pickedPath is the file or folder picked in the tree, else the file on
 // show; file says it is a file.
 func (browser *browser) pickedPath() (string, bool) {
-	if row, ok := browser.list.SelectedEntry().(*browseRow); ok && row != nil {
-		return row.Path, !row.Folder
+	if pick, ok := browser.tree.Picked(); ok {
+		return strings.TrimSuffix(pick.Path, "/"), !pick.Folder
 	}
 	return browser.shown, browser.shown != ""
 }
@@ -128,7 +129,7 @@ func (app *app) historyOpen() bool {
 // left pane.
 func (app *app) placeBrowsePane() {
 	browser := app.browser
-	list := browser.list
+	var list widget.PreferredSizeLocateableWidget = browser.tree.Tree
 	browser.heading.Label = "Browsing " + browser.name() + " · L: history · O: outline · M: marks · R: requests · G I T: graphs · B: review"
 	if browser.filter != "" {
 		shown := "marked #" + browser.filter
@@ -160,6 +161,7 @@ func (app *app) placeBrowsePane() {
 		}
 		browser.heading.Label = "History of " + of + " · L or Escape: files"
 	}
+	browser.tree.Leave() // until it is laid out again
 	app.left.RemoveChildren()
 	app.left.AddChild(browser.placeholder, browser.headingRow, list)
 }

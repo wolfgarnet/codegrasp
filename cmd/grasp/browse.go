@@ -6,7 +6,8 @@ import (
 	"github.com/ebitenui/ebitenui/image"
 	"github.com/ebitenui/ebitenui/widget"
 
-	"github.com/wolfgarnet/pixframe/markdown"
+	files "github.com/wolfgarnet/pixframe/code/browser"
+	"github.com/wolfgarnet/pixframe/tree"
 	"github.com/wolfgarnet/pixframe/widgets"
 
 	"github.com/wolfgarnet/codegrasp/browse"
@@ -30,10 +31,10 @@ type browser struct {
 	revision string
 	// label names the revision as given, "" for its short hash.
 	label string
-	tree  *browse.Tree
+	// tree shows the files; it is the app's, one for every revision.
+	tree *files.Files
 	// generated are the files a tool made, as the review marks them.
 	generated map[string]bool
-	list      *widget.List
 	heading   *widget.Text
 	// headingRow holds the heading; placeholder stands where the commit
 	// picker is in a review.
@@ -47,9 +48,10 @@ type browser struct {
 	// requests are the change requests on show in place of the tree.
 	requests *requestsPane
 	// filter is the tag whose files alone the tree shows, "" for all;
-	// allTree is the whole tree meanwhile.
-	filter  string
-	allTree *browse.Tree
+	// all are the files meanwhile, and unfiltered how the tree was.
+	filter     string
+	all        files.List
+	unfiltered tree.State
 	// commits are the commits' changes loaded from the history, by hash;
 	// commitOf says which commit a loaded change is.
 	commits  map[string]*review.Review
@@ -83,18 +85,6 @@ type browser struct {
 	places        codeview.History
 	reviewHistory codeview.History
 	reviewPlace   codeview.Place
-	// following is set while the list is moved to match the file shown,
-	// so its selection handler doesn't show it again.
-	following bool
-}
-
-// browseRow is a line of the tree.
-type browseRow struct {
-	browse.Row
-	// echo is set on the row the code selected: the list tells of that
-	// selection a tick later, and it must not show the file again. Two
-	// files shown in one tick would otherwise swap for ever.
-	echo bool
 }
 
 // browsing says whether the repository is browsed, not reviewed.
@@ -174,15 +164,13 @@ func (app *app) startBrowse(revision string, path string, line int) bool {
 		app.grouper.shown = false
 	}
 	app.placeBrowsePane()
-	app.showTree()
 	switch {
-	case path != "" && browser.tree.Reveal(path):
-		app.showTree()
+	case path != "" && browser.tree.Has(path):
 		app.browseFile(path, line, false)
 	case browser.shown != "":
 		app.browseFile(browser.shown, 0, false)
 	default:
-		if first := browser.firstFile(); first != "" {
+		if first := browser.tree.First(); first != "" {
 			app.browseFile(first, 0, false)
 		}
 	}
@@ -196,6 +184,7 @@ func (app *app) startBrowse(revision string, path string, line int) bool {
 func (app *app) stopBrowse() {
 	browser := app.browser
 	browser.on = false
+	browser.tree.Leave()
 	browser.places = app.navigator.history
 	app.navigator.history = browser.reviewHistory
 	app.view.Browsing = false
@@ -222,15 +211,15 @@ func (app *app) newBrowser(revision string) (*browser, error) {
 	if err != nil {
 		return nil, err
 	}
-	files, err := browse.Files(top, revision)
+	paths, err := browse.Files(top, revision)
 	if err != nil {
 		return nil, err
 	}
 	browser := &browser{
 		top:       top,
 		revision:  revision,
-		tree:      browse.NewTree(files),
-		generated: session.GeneratedByName(top, files, app.settings.Generated),
+		tree:      app.files,
+		generated: session.GeneratedByName(top, paths, app.settings.Generated),
 		sources:   map[string]*review.File{},
 		commits:   map[string]*review.Review{},
 		commitOf:  map[*review.Review]browse.Commit{},
@@ -247,32 +236,9 @@ func (app *app) newBrowser(revision string) (*browser, error) {
 	)
 	browser.newHeadingRow(app)
 	app.newCommitBanner(browser)
-	browser.list = app.leftKit().List(0,
-		func(entry any) string { return app.treeLabel(entry.(*browseRow)) },
-		func(entry any) {
-			if browser.following {
-				return
-			}
-			row := entry.(*browseRow)
-			if row.echo {
-				row.echo = false
-				return
-			}
-			if row.Folder {
-				browser.tree.Toggle(row.Path)
-				// The folder stays picked: picking the file on show would
-				// scroll the list to it, often far below.
-				app.showTreeAt(row.Path)
-				return
-			}
-			if row.Path == browser.shown {
-				return
-			}
-			app.browseFile(row.Path, 0, true)
-		},
-		widget.ListOpts.AllowReselect(),
-		widget.ListOpts.EntryProcessBBCode(true), // the folds take their own colour
-	)
+	// Another revision's files begin folded.
+	browser.tree.SetFiles(files.List{})
+	browser.tree.SetFiles(browser.listed(paths))
 	return browser, nil
 }
 
@@ -302,67 +268,32 @@ func (browser *browser) newHeadingRow(app *app) {
 	browser.headingRow = row
 }
 
-// firstFile is the file to show first: a readme at the top, else the
-// first file at the top.
-func (browser *browser) firstFile() string {
-	first := ""
-	for _, row := range browser.tree.Rows() {
-		if row.Folder || row.Depth > 0 {
-			continue
-		}
-		if strings.HasPrefix(strings.ToLower(row.Name), "readme") {
-			return row.Path
-		}
-		if first == "" {
-			first = row.Path
+// newFiles makes the tree of files browsed.
+func (app *app) newFiles() {
+	app.files = files.NewFiles(app.leftKit())
+	app.files.Tree.PressOpens = true
+	// The keys are the code view's.
+	app.files.Tree.Keys = func() bool { return false }
+	app.files.Tree.Register(app.window)
+	app.files.OnPick = func(pick files.Pick) {
+		if !pick.Folder && pick.Path != app.browser.shown {
+			app.browseFile(pick.Path, 0, true)
 		}
 	}
-	return first
+	app.leftZoom.Part(app.files.Tree)
 }
 
-// showTree lists the tree's rows, the file on show selected and so
-// scrolled into view.
-func (app *app) showTree() {
-	app.showTreeAt(app.browser.shown)
-}
-
-// showTreeAt lists the tree's rows, the row of path selected.
-func (app *app) showTreeAt(path string) {
-	browser := app.browser
-	var entries []any
-	var selected *browseRow
-	for _, row := range browser.tree.Rows() {
-		entry := &browseRow{Row: row}
-		entries = append(entries, entry)
-		if row.Path == path && selected == nil {
-			selected = entry
+// listed are paths as files of the tree, the generated ones marked.
+func (browser *browser) listed(paths []string) files.List {
+	var list files.List
+	for _, path := range paths {
+		file := files.File{Path: path}
+		if browser.generated[path] {
+			file.Note = "generated"
 		}
+		list.Files = append(list.Files, file)
 	}
-	browser.list.SetEntries(entries)
-	if selected != nil {
-		selected.echo = true
-		browser.following = true
-		browser.list.SetSelectedEntry(selected)
-		browser.following = false
-	}
-}
-
-// treeLabel is a row of the tree: set in by depth, a folder with its fold.
-func (app *app) treeLabel(row *browseRow) string {
-	indent := strings.Repeat("  ", row.Depth)
-	// A name is anyone's text: what reads as a colour tag stays text.
-	name := markdown.Text(row.Name, "")
-	if row.Folder {
-		fold := "► "
-		if row.Open {
-			fold = "▼ "
-		}
-		return indent + app.listMark(fold) + name + "/"
-	}
-	if app.browser.generated[row.Path] {
-		name += " · gen"
-	}
-	return indent + "  " + name
+	return list
 }
 
 // browseFile shows a file of the tree whole, line at the top when above
@@ -383,17 +314,8 @@ func (app *app) browseFile(path string, line int, remember bool) bool {
 	} else {
 		app.view.ShowSource(file)
 	}
-	app.selectTreeFile(path)
+	browser.tree.Show(path)
 	return true
-}
-
-// selectTreeFile selects a file's row, unfolding its folders.
-func (app *app) selectTreeFile(path string) {
-	browser := app.browser
-	if !browser.tree.Reveal(path) {
-		return
-	}
-	app.showTree()
 }
 
 // browseSource reads a file at the revision browsed, once.
@@ -426,6 +348,6 @@ func (app *app) browseJump(location navigate.Location) bool {
 	app.pushPlace(app.view.Place())
 	app.browser.shown = location.Path
 	app.view.ShowSourceLine(file, location.Line, location.Column, location.Length)
-	app.selectTreeFile(location.Path)
+	app.browser.tree.Show(location.Path)
 	return true
 }

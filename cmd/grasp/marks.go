@@ -12,7 +12,6 @@ import (
 	"github.com/wolfgarnet/pixframe/markdown"
 	"github.com/wolfgarnet/pixframe/syntax/units"
 
-	"github.com/wolfgarnet/codegrasp/browse"
 	"github.com/wolfgarnet/codegrasp/review"
 )
 
@@ -335,14 +334,15 @@ func (app *app) filterTree(tag string) {
 			paths = append(paths, note.Path)
 		}
 	}
-	if browser.allTree == nil {
-		browser.allTree = browser.tree
+	if browser.filter == "" {
+		browser.all, browser.unfiltered = browser.tree.List(), browser.tree.State()
 	}
-	browser.tree = browse.NewTree(paths)
-	browser.tree.OpenAll()
+	list := browser.listed(paths)
+	list.Open = true
+	browser.tree.SetFiles(list)
+	browser.tree.Show(browser.shown)
 	browser.filter = tag
 	browser.marks = nil
-	app.showTree()
 	app.placeBrowsePane()
 }
 
@@ -354,7 +354,9 @@ func (app *app) filtered() bool {
 // clearFilter shows every file again.
 func (app *app) clearFilter() {
 	browser := app.browser
-	browser.tree, browser.allTree, browser.filter = browser.allTree, nil, ""
-	app.showTree()
+	browser.tree.SetFiles(browser.all)
+	browser.tree.SetState(browser.unfiltered)
+	browser.tree.Show(browser.shown)
+	browser.filter = ""
 	app.placeBrowsePane()
 }

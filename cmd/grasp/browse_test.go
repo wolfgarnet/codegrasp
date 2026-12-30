@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/ebitenui/ebitenui/event"
+	"github.com/ebitenui/ebitenui/widget"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -101,7 +102,7 @@ func TestBrowseThereAndBack(t *testing.T) {
 	assert.True(t, application.view.Browsing, "the review's keys are off")
 	assert.True(t, application.view.InSource())
 	assert.Equal(t, shown, application.view.File().Diff.Path(), "the file on show stays")
-	assert.Equal(t, browser.list, application.left.Children()[2], "the tree in place of the files")
+	assert.Equal(t, browser.tree.Tree, application.left.Children()[2], "the tree in place of the files")
 	back, _ := application.navigator.history.Ways()
 	assert.False(t, back, "browsing has its own history")
 
@@ -131,36 +132,53 @@ func lastLine(application *app) string {
 	return lines[len(lines)-1].Text + "\n"
 }
 
-func TestBrowseSelectionSettles(t *testing.T) {
-	application, _ := browseRepository(t)
-	require.True(t, application.startBrowse("", "README.md", 0))
-	require.True(t, application.browseFile("pkg/a.go", 0, true))
-	// The list tells of its selection after the update, as in the window.
-	for range 3 {
-		event.ExecuteDeferred()
+// treeNames are the rows of the tree browsed.
+func treeNames(application *app) []string {
+	var names []string
+	for _, row := range application.browser.tree.Tree.Shown() {
+		names = append(names, row.Cells[0].Text)
 	}
-	assert.Equal(t, "pkg/a.go", application.view.File().Diff.Path())
-	back, _ := application.navigator.history.Ways()
-	assert.True(t, back)
-	application.goBack()
-	assert.Equal(t, "README.md", application.view.File().Diff.Path(), "one place per file shown, none for the list's echo")
+	return names
 }
 
-func TestBrowseFolderStaysPicked(t *testing.T) {
+// pickInTree puts the tree's cursor on a row, as a click does.
+func pickInTree(t *testing.T, application *app, path ...string) {
+	t.Helper()
+	shown := application.browser.tree.Tree
+	row := shown.Find(path)
+	require.NotNil(t, row, path)
+	shown.SetCursor(row)
+	shown.Update(&widget.UpdateObject{})
+}
+
+func TestBrowsePickingInTheTree(t *testing.T) {
 	application, _ := browseRepository(t)
 	require.True(t, application.startBrowse("", "README.md", 0))
-	browser := application.browser
-	assert.Len(t, browser.list.Entries(), 2, "pkg/ folded, README.md")
-	folder := browser.list.Entries()[0].(*browseRow)
-	require.True(t, folder.Folder)
-	browser.list.SetSelectedEntry(folder) // as a click does
-	event.ExecuteDeferred()
-	assert.Len(t, browser.list.Entries(), 4, "pkg/ open")
-	picked := browser.list.SelectedEntry().(*browseRow)
-	assert.Equal(t, "pkg", picked.Path, "the folder stays picked, so the list doesn't scroll to the file on show")
-	event.ExecuteDeferred()
-	assert.Len(t, browser.list.Entries(), 4, "its echo doesn't fold it again")
-	assert.Equal(t, "README.md", application.view.File().Diff.Path())
+	assert.Equal(t, []string{"pkg/", "README.md"}, treeNames(application), "pkg/ folded")
+	pickInTree(t, application, "pkg/")
+	assert.Equal(t, "README.md", application.view.File().Diff.Path(), "a folder shows nothing")
+	path, file := application.browser.pickedPath()
+	assert.Equal(t, "pkg", path)
+	assert.False(t, file)
+	pickInTree(t, application, "pkg/", "a.go")
+	assert.Equal(t, "pkg/a.go", application.view.File().Diff.Path())
+	assert.Equal(t, []string{"pkg/", "a.go", "b.go", "README.md"}, treeNames(application))
+
+	require.True(t, application.browseFile("pkg/b.go", 0, true))
+	application.browser.tree.Tree.Update(&widget.UpdateObject{})
+	assert.Equal(t, "pkg/b.go", application.view.File().Diff.Path(), "the tree follows, and shows nothing itself")
+	application.goBack()
+	assert.Equal(t, "pkg/a.go", application.view.File().Diff.Path())
+	application.goBack()
+	assert.Equal(t, "README.md", application.view.File().Diff.Path(), "one place per file shown")
+}
+
+func TestBrowseAnotherRevisionBeginsFolded(t *testing.T) {
+	application, _ := browseRepository(t)
+	require.True(t, application.startBrowse("", "pkg/a.go", 0))
+	require.Len(t, treeNames(application), 4)
+	require.True(t, application.startBrowse("HEAD~1", "", 0))
+	assert.Equal(t, []string{"pkg/", "README.md"}, treeNames(application))
 }
 
 func TestBrowseWorkingTree(t *testing.T) {
@@ -173,7 +191,7 @@ func TestBrowseWorkingTree(t *testing.T) {
 
 	application.openFile("pkg/a.go")
 	assert.Equal(t, "not committed\n", lastLine(application), "the file search opens the file as on disk")
-	assert.True(t, application.browser.tree.Reveal("pkg/a.go"))
+	assert.True(t, application.browser.tree.Has("pkg/a.go"))
 
 	application.jump(navigate.Location{Path: "pkg/b.go", Line: 51, Column: 1})
 	assert.Equal(t, "pkg/b.go", application.view.File().Diff.Path(), "a jump lands in the tree's files, not the review's")
@@ -254,7 +272,7 @@ func TestBrowseHistory(t *testing.T) {
 	assert.False(t, browser.commitBannerOn, "no message over a file")
 
 	application.closeHistory()
-	assert.Equal(t, browser.list, application.left.Children()[2], "the tree back")
+	assert.Equal(t, browser.tree.Tree, application.left.Children()[2], "the tree back")
 
 	application.showHistoryFor(t, "pkg/b.go")
 	assert.Len(t, browser.history.commits, 1, "the file's history only")
@@ -267,8 +285,7 @@ func TestBrowseHistory(t *testing.T) {
 // showHistoryFor picks a path in the tree and opens its history, as F.
 func (app *app) showHistoryFor(t *testing.T, path string) {
 	t.Helper()
-	app.browser.tree.Reveal(path) // a file's folders unfold; a folder at the top shows
-	app.showTreeAt(path)
+	require.True(t, app.browser.tree.Show(path) || app.browser.tree.Show(path+"/"))
 	app.openHistory(true)
 	require.NotNil(t, app.browser.history)
 	require.Equal(t, path, app.browser.history.path)

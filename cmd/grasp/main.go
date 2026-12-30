@@ -49,6 +49,7 @@ import (
 
 	"github.com/wolfgarnet/pixframe"
 	"github.com/wolfgarnet/pixframe/clip"
+	files "github.com/wolfgarnet/pixframe/code/browser"
 	"github.com/wolfgarnet/pixframe/detail"
 	"github.com/wolfgarnet/pixframe/dropdown"
 	"github.com/wolfgarnet/pixframe/fonts"
@@ -350,6 +351,8 @@ type app struct {
 	reviewRendered bool
 	// browser shows the repository to read it; nil until first browsed.
 	browser *browser
+	// files is the tree of files browsed, in the left pane then.
+	files *files.Files
 	// notes keeps the notes on lines and the marks: the repository's
 	// store, nil in tests that keep them in the review.
 	notes review.RangeNotes
@@ -465,6 +468,7 @@ func newApp(reviewed *review.Review, codeFace *text.GoTextFace, listFace *text.F
 	result.newCodeZoom(codeFace)
 	result.view.Notices = result.notices
 	result.list = result.newFileList(result.leftFace())
+	result.newFiles()
 
 	result.setEntries(reviewed)
 

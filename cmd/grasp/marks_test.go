@@ -192,16 +192,12 @@ func TestMarksList(t *testing.T) {
 	application.pickMark(application.browser.marks.list.Entries()[3].(*markRow))
 	assert.False(t, application.marksOpen(), "a tag shows the tree")
 	assert.True(t, application.filtered())
-	var paths []string
-	for _, entry := range application.browser.list.Entries() {
-		paths = append(paths, entry.(*browseRow).Path)
-	}
-	assert.Equal(t, []string{"check.go"}, paths, "only the files with #db")
+	assert.Equal(t, []string{"check.go"}, treeNames(application), "only the files with #db")
 	assert.Contains(t, application.browser.heading.Label, "#db")
 
 	application.clearFilter()
 	assert.False(t, application.filtered())
-	assert.Len(t, application.browser.list.Entries(), 2, "every file again, as read on browsing: go.mod and check.go")
+	assert.Len(t, treeNames(application), 2, "every file again, as read on browsing: go.mod and check.go")
 
 	application.toggleMarks()
 	application.toggleMarks()

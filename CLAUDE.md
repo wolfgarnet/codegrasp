@@ -35,7 +35,8 @@ ask/           AI agent profiles, runner and prompts
 groups/        changes grouped by what they do: prompt, answer, folders
 activity/      what a team did: commits per person and period, for charts
 github/        pull requests through gh: read, fetch, worktree
-browse/        a repository's files at a revision, as a tree, to read
+browse/        a repository's files at a revision, to read; pixframe's
+               code/browser shows them as a tree
 requests/      change requests: Markdown for an agent, targets by text hash
 themes/        grasp's colours on top of pixframe/look; the built-in themes
 sample.go      embeds grasp.sample.yaml for the settings' comments

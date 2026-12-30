@@ -91,54 +91,6 @@ func TestResolve(t *testing.T) {
 	assert.Equal(t, resolved, found, "from a folder inside, the top")
 }
 
-// labels are rows as text: set in by depth, folders with their fold.
-func labels(rows []Row) []string {
-	var lines []string
-	for _, row := range rows {
-		line := strings.Repeat("  ", row.Depth) + row.Name
-		if row.Folder {
-			line += map[bool]string{true: "/ open", false: "/"}[row.Open]
-		}
-		lines = append(lines, line)
-	}
-	return lines
-}
-
-func TestTree(t *testing.T) {
-	tree := NewTree([]string{"b.go", "A.md", "cmd/grasp/main.go", "cmd/grasp/help.go", "docs/x/spec.md", "docs/y.md", "zeta/z.go"})
-	assert.Equal(t, []string{
-		"cmd/grasp/",
-		"docs/",
-		"zeta/",
-		"A.md",
-		"b.go",
-	}, labels(tree.Rows()), "every folder folded; folders first, by name, case aside; a folder holding one folder is one line")
-
-	tree.Toggle("cmd/grasp")
-	tree.Toggle("docs")
-	tree.Toggle("docs/x")
-	assert.Equal(t, []string{
-		"cmd/grasp/ open",
-		"  help.go",
-		"  main.go",
-		"docs/ open",
-		"  x/ open",
-		"    spec.md",
-		"  y.md",
-		"zeta/",
-		"A.md",
-		"b.go",
-	}, labels(tree.Rows()))
-	tree.Toggle("docs")
-	assert.NotContains(t, labels(tree.Rows()), "  y.md", "folded again")
-
-	assert.True(t, tree.Reveal("zeta/z.go"), "a file's folders unfold")
-	assert.Contains(t, labels(tree.Rows()), "  z.go")
-	assert.False(t, tree.Reveal("cmd/missing.go"))
-	assert.False(t, tree.Reveal("nowhere/file.go"))
-	assert.True(t, tree.Reveal("A.md"), "a file at the top")
-}
-
 func TestLog(t *testing.T) {
 	top, first := repository(t)
 	run := func(arguments ...string) {
@@ -230,16 +182,4 @@ func TestLineCounts(t *testing.T) {
 			assert.Equal(t, [2]int{1, 1}, count, "the second changed it")
 		}
 	}
-}
-
-func TestTreeOpenAll(t *testing.T) {
-	tree := NewTree([]string{"a.go", "cmd/grasp/main.go", "docs/x/spec.md"})
-	tree.OpenAll()
-	assert.Equal(t, []string{
-		"cmd/grasp/ open",
-		"  main.go",
-		"docs/x/ open",
-		"  spec.md",
-		"a.go",
-	}, labels(tree.Rows()))
 }
