@@ -6,7 +6,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/wolfgarnet/codegrasp/diff"
+	"github.com/wolfgarnet/pixframe/diff"
+
 	"github.com/wolfgarnet/codegrasp/github"
 	"github.com/wolfgarnet/codegrasp/review"
 )

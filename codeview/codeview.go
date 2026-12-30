@@ -1,8 +1,7 @@
-// Package codeview is an ebitenui widget that shows one changed file whole,
-// with its changes marked and checkable, and unchanged stretches folded.
-//
-// It draws text straight with ebiten's text/v2 and only the rows on screen,
-// so a file's length costs nothing per frame.
+// Package codeview shows a review's files, one at a time. The code and its
+// changes are shown by pixframe's code.View; what reviewing adds is here:
+// changes checked off, the groups they are in, notes and threads, the header
+// and footer, the review's keys and the context menu.
 package codeview
 
 import (
@@ -10,21 +9,20 @@ import (
 	"image"
 	"image/color"
 	"math"
-	"strconv"
 	"strings"
 
-	"github.com/ebitenui/ebitenui/input"
 	"github.com/ebitenui/ebitenui/widget"
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/inpututil"
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
 	"github.com/hajimehoshi/ebiten/v2/vector"
 
-	"github.com/wolfgarnet/pixframe/look"
+	"github.com/wolfgarnet/pixframe/code"
+	"github.com/wolfgarnet/pixframe/diff"
 	"github.com/wolfgarnet/pixframe/notice"
 	"github.com/wolfgarnet/pixframe/syntax"
+	"github.com/wolfgarnet/pixframe/widgets"
 
-	"github.com/wolfgarnet/codegrasp/diff"
 	"github.com/wolfgarnet/codegrasp/export"
 	"github.com/wolfgarnet/codegrasp/review"
 	"github.com/wolfgarnet/codegrasp/themes"
@@ -33,39 +31,28 @@ import (
 // CodeView shows the files of a review one at a time.
 type CodeView struct {
 	widget *widget.Widget
-	face   *text.GoTextFace
-	// styledFaces are face in bold and italic, made as code needs them.
-	styledFaces map[look.Style]*text.GoTextFace
-	theme       themes.Theme
-	scale       float64
+	// code shows the file: what reading code and its changes needs is its.
+	code *code.View
+	// scaling is the code's scale, which follows the face's size from the
+	// one it began with.
+	scaling  *widgets.Scaling
+	faceSize float64
+	face     *text.GoTextFace
+	theme    themes.Theme
+	scale    float64
 
 	characterWidth float64
 	lineHeight     float64
 	textOffset     float64 // from a row's top to the text's top, centring it
 
-	folds    FoldSettings
-	tabWidth int
-
-	// split is the layout the reviewer chose: side by side, or unified.
-	// splitRows says whether the rows on show are split; a file shows
-	// unified while it cannot be split (see wantSplit).
-	split     bool
-	splitRows bool
+	folds FoldSettings
 
 	review    *review.Review
 	fileIndex int
 	file      *review.File
-	rows      []Row
-	changeRow []int         // per change, the row showing its first line
-	segments  [][]Segment   // per line of the file
-	words     [][]ByteRange // per line of the file, the words that changed in it
-	maxWidth  int           // widest line, in columns
-
-	scroll       float64 // first visible row, fractional while animating
-	scrollTarget float64
-	scrollColumn int
-	current      int // the change in focus, or -1
-	dragging     bool
+	// texts are the sides of the file, by diff.Side: they tell the lines of
+	// each from the lines of its diff.
+	texts [2]diff.Text
 
 	drawOptions text.DrawOptions
 
@@ -99,15 +86,8 @@ type CodeView struct {
 	// Suspended stops the view taking keys, while the host's editor has them.
 	Suspended bool
 
-	noteColumns int // the width notes are wrapped to, in characters
 	// noteKey opens the note editor when c comes up. See handleNoteKey.
 	noteKey releaseTrigger
-
-	// selection is the text selected by dragging in the code; selecting is
-	// set while the drag is under way.
-	selection Selection
-	selecting bool
-	widths    []int // per line of the file, its width in columns
 
 	// OnCopy fires with text to put on the clipboard and a description of it
 	// for the footer.
@@ -116,14 +96,11 @@ type CodeView struct {
 	// input and feeds it to SetSearch and StepMatch.
 	OnFind func()
 
-	// search is the text searched for in the file on show; matches are its
-	// hits, matchesByLine indexes them by line, and currentMatch is the one
-	// stepped to, or -1.
-	search        string
-	lastSearch    string // the last query searched, kept for F3 after the search closes
-	matches       []Match
-	matchesByLine map[int][]int
-	currentMatch  int
+	// search is the text searched for, and lastSearch the last one, kept for
+	// F3 after the search closes; match is the hit stepped to, from 1, or 0.
+	search     string
+	lastSearch string
+	match      int
 
 	// OnNavigate fires on Ctrl+click on code (Ctrl+Shift+click for
 	// references); the host looks the identifier up and shows the result
@@ -137,27 +114,20 @@ type CodeView struct {
 	// navigated, while Ctrl is held over code: its byte span and whether a
 	// click would do something (References set when Shift is held too).
 	OnHover func(request Request) (start int, length int, clickable bool)
-	hover   hoverMark
-	// mouseRow is the row under the mouse, tinted to follow it; -1 for
-	// none.
-	mouseRow int
-	// mouseToken is the token under the mouse, tinted a shade more.
-	mouseToken mouseToken
-	// marked is the line last clicked, which stays tinted: Shift+click
-	// selects the lines from it to the one clicked.
-	marked markedLine
-	// annotations are what the app put under lines, per file; opened holds
-	// the ones the reviewer opened or closed, by key.
-	annotations map[*review.File][]Annotation
-	opened      map[string]bool
 	// hiddenNotes are notes an annotation already shows, by file and change.
 	hiddenNotes map[*review.File]map[int]bool
 	// rangeStates say which notes on selected lines were posted, by id.
 	rangeStates map[string]RangeNoteState
-	// scopeSlot is each annotation's bar place (see scopeSlots); highlight
-	// is the key of an annotation whose scope is boxed though closed.
-	scopeSlot []int
-	highlight string
+	// annotations are what the app put under lines, per file.
+	annotations map[*review.File][]Annotation
+	// margin is what is beside the lines of marginFile.
+	margin     *Margin
+	marginFile *review.File
+	// marked is the line last pressed in another file, marked again when it
+	// shows.
+	marked markedLine
+	// mouse is where the mouse was last, while the view had it.
+	mouse image.Point
 	// ExtraHelp are keys the app adds to the footer's help line.
 	ExtraHelp []HelpKey
 	// OnContextMenu gives the entries for a right-click on a target; none
@@ -223,9 +193,6 @@ type CodeView struct {
 	// leaves them; OnMarginClick of a click on one, at a line number.
 	OnMarginHover func(key string)
 	OnMarginClick func(key string, line int)
-	margin        *Margin
-	marginFile    *review.File
-	marginHover   string
 	// Browsing turns the review's keys off: the files shown are read, not
 	// reviewed. SourceTag, when set, is what the header says of a file
 	// outside the diff in place of "not in the diff".
@@ -249,11 +216,20 @@ type CodeView struct {
 	canBack    bool
 	canForward bool
 	// reviewPlace is the review file left for a source file, returned to by
-	// the review keys; jump marks where navigation landed.
+	// the review keys.
 	reviewPlace Place
-	jump        jumpMark
 	// status is shown at the right of the footer, such as indexing progress.
 	status string
+}
+
+// FoldSettings say what stays visible around changes.
+type FoldSettings struct {
+	// Context is how many unchanged lines stay visible next to a change in a
+	// file without Keep ranges.
+	Context int
+	// Minimum is the fewest lines worth folding; shorter runs stay open,
+	// since a fold row costs a row of its own.
+	Minimum int
 }
 
 // Settings shape the view.
@@ -273,27 +249,68 @@ var DefaultSettings = Settings{Folds: FoldSettings{Context: 6, Minimum: 4}, TabW
 func New(reviewed *review.Review, face *text.GoTextFace, scale float64, settings Settings, options ...widget.WidgetOpt) *CodeView {
 	view := &CodeView{
 		widget:    widget.NewWidget(options...),
-		mouseRow:  -1,
 		face:      face,
+		faceSize:  face.Size,
 		theme:     settings.Theme,
 		scale:     scale,
 		folds:     settings.Folds,
-		tabWidth:  max(1, settings.TabWidth),
-		split:     settings.Split,
 		review:    reviewed,
 		fileIndex: -1,
-		current:   -1,
 		Notices:   &notice.Board{},
 	}
+	view.scaling = widgets.NewScaling(scale, func(float64) (text.Face, text.Face) { return view.face, view.face })
+	view.code = code.New(widgets.Kit{Theme: &view.theme.Theme, Scale: scale, Scaling: view.scaling})
+	view.code.TabWidth = max(1, settings.TabWidth)
+	view.code.Selecting = code.ByText
+	view.code.SetSplit(settings.Split)
+	view.code.Keys = func() bool { return false } // the review's keys are the view's own
+	view.connect()
 	view.measure()
 	return view
+}
+
+// connect has the code tell of what is done in it, and draw as the review
+// wants it.
+func (view *CodeView) connect() {
+	shown := view.code
+	shown.Colour, shown.Style = view.codeColour, view.codeStyle
+	shown.Palette = view.palette
+	shown.OnFolds = view.keepFolds
+	shown.OnNote = view.pressNote
+	shown.OnHover, shown.OnNavigate = view.hover, view.navigate
+	shown.OnBack = func() {
+		if view.OnBack != nil {
+			view.OnBack()
+		}
+	}
+	shown.OnForward = func() {
+		if view.OnForward != nil {
+			view.OnForward()
+		}
+	}
+	shown.OnMarginHover = func(key string) {
+		if view.OnMarginHover != nil {
+			view.OnMarginHover(key)
+		}
+	}
+	shown.OnMarginClick = func(key string, line int) {
+		if view.OnMarginClick != nil {
+			view.OnMarginClick(key, line+1)
+		}
+	}
+	shown.OnMenuAt = func(spot code.Spot, point image.Point) { view.openMenu(view.targetOf(spot), point, true) }
+	shown.TakePress = view.takePress
+	shown.Decoration = &code.Decoration{Beside: view.drawBeside, Behind: view.drawBehind, Fades: view.fades, Tick: view.tick}
 }
 
 // GetWidget is part of ebitenui's widget interface.
 func (view *CodeView) GetWidget() *widget.Widget { return view.widget }
 
 // SetLocation is part of ebitenui's widget interface.
-func (view *CodeView) SetLocation(rect image.Rectangle) { view.widget.Rect = rect }
+func (view *CodeView) SetLocation(rect image.Rectangle) {
+	view.widget.Rect = rect
+	view.code.SetLocation(view.layout().body)
+}
 
 // PreferredSize is part of ebitenui's widget interface; the view wants
 // whatever room the layout gives it.
@@ -313,32 +330,112 @@ func (view *CodeView) ShowFile(index int) {
 	view.showFile(view.review.Files[index])
 }
 
-// showFile lays out a file, from the review or a source file, at its top.
+// showFile shows a file, from the review or a source file, at its first
+// change, or its top.
 func (view *CodeView) showFile(file *review.File) {
+	if view.file != nil && view.HasMarkedLine() {
+		side, line, _, _ := view.code.PickedOn()
+		view.marked = markedLine{file: view.file, side: side, line: line}
+	}
 	view.file = file
-	view.jump = jumpMark{}
-	view.clearHover()
-	view.segments = make([][]Segment, len(view.file.Diff.Lines))
-	view.widths = make([]int, len(view.file.Diff.Lines))
-	view.maxWidth = 0
-	for lineIndex, line := range view.file.Diff.Lines {
-		var spans []syntax.Span
-		if view.file.Spans != nil {
-			spans = view.file.Spans[lineIndex]
+	view.texts = [2]diff.Text{diff.New: file.Diff.Text(diff.New), diff.Old: file.Diff.Text(diff.Old)}
+	view.present()
+	if view.marked.file == file {
+		view.code.PickOn(view.marked.side, view.marked.line, view.marked.line)
+		view.code.SetState(view.stateAtTop())
+	}
+	view.code.GoToChange(0)
+}
+
+// markedLine is the line last pressed in a file.
+type markedLine struct {
+	file *review.File
+	side diff.Side
+	line int
+}
+
+// present gives the code the file on show and all that goes with it: its
+// folds, notes and margin. It is then at its top.
+func (view *CodeView) present() {
+	spans := view.file.Spans
+	if spans == nil {
+		spans = [][]syntax.Span{} // plain, rather than coloured by the code
+	}
+	view.code.Decoration.Room = checkRoom
+	if view.InSource() {
+		view.code.Decoration.Room = 0 // nothing to check
+	}
+	view.code.SetDiff(view.file.Diff, code.DiffOptions{Spans: spans, Keep: view.keptLines(), MinFold: max(1, view.folds.Minimum)})
+	view.match = 0
+	view.code.SetState(view.stateAtTop())
+	view.showNotes()
+	view.showMargin()
+}
+
+// stateAtTop is the code's state at the top of the file, with the folds the
+// reviewer opened in it.
+func (view *CodeView) stateAtTop() code.State {
+	state := code.State{Split: view.code.Split(), Notes: view.code.State().Notes}
+	for index, open := range view.file.Expanded {
+		if line := view.lineOf(index, diff.New); open && line >= 0 {
+			state.Opened = append(state.Opened, line)
 		}
-		segments, width := LayoutLine(line.Text, spans, view.tabWidth)
-		view.segments[lineIndex] = segments
-		view.widths[lineIndex] = width
-		view.maxWidth = max(view.maxWidth, width)
 	}
-	view.words = WordChanges(view.file.Diff.Lines, view.file.Changes)
-	view.findMatches()
-	view.rebuildRows()
-	view.scroll, view.scrollTarget, view.scrollColumn = 0, 0, 0
-	view.current = -1
-	if len(view.file.Changes) > 0 {
-		view.focusChange(0, true)
+	return state
+}
+
+// keepFolds keeps the folds opened in the file, which has them when it is
+// shown again, and after a reload.
+func (view *CodeView) keepFolds() {
+	clear(view.file.Expanded)
+	for _, line := range view.code.State().Opened {
+		view.file.Expanded[view.indexOf(diff.New, line)] = true
 	}
+}
+
+// keptLines are the unchanged lines that stay visible: those the file keeps,
+// or else some around each change.
+func (view *CodeView) keptLines() []code.Lines {
+	ranges := view.file.Keep
+	if ranges == nil {
+		for _, change := range view.file.Changes {
+			ranges = append(ranges, review.Range{First: change.First - view.folds.Context, Last: change.Last + view.folds.Context})
+		}
+	}
+	kept := []code.Lines{}
+	for _, lines := range ranges {
+		for index := max(0, lines.First); index <= min(lines.Last, len(view.file.Diff.Lines)-1); index++ {
+			side, line := view.sideOf(index)
+			kept = append(kept, code.Lines{Side: side, First: line, Last: line})
+		}
+	}
+	return kept
+}
+
+// lineOf is a line of the diff as a line of a side, from 0; -1 when it isn't
+// on it.
+func (view *CodeView) lineOf(index int, side diff.Side) int {
+	if index < 0 || index >= len(view.texts[side].Index) {
+		return -1
+	}
+	return view.texts[side].Index[index]
+}
+
+// sideOf is a line of the diff as a line of the side it is on, the new one
+// for a line on both.
+func (view *CodeView) sideOf(index int) (diff.Side, int) {
+	if line := view.lineOf(index, diff.New); line >= 0 {
+		return diff.New, line
+	}
+	return diff.Old, view.lineOf(index, diff.Old)
+}
+
+// indexOf is a line of a side as a line of the diff, -1 for none.
+func (view *CodeView) indexOf(side diff.Side, line int) int {
+	if line < 0 || line >= len(view.texts[side].Lines) {
+		return -1
+	}
+	return view.texts[side].Lines[line]
 }
 
 // Review is the review on show.
@@ -352,18 +449,18 @@ func (view *CodeView) File() *review.File { return view.file }
 // change by identity, else the same scroll position.
 func (view *CodeView) SetReview(reviewed *review.Review) {
 	path, changeID := "", ""
-	previousIndex, scroll := view.fileIndex, view.scroll
+	previousIndex, place := view.fileIndex, view.code.Place()
 	if view.file != nil {
 		path = view.file.Diff.Path()
-		if view.current >= 0 {
-			changeID = view.file.Changes[view.current].ID
+		if current := view.Current(); current >= 0 {
+			changeID = view.file.Changes[current].ID
 		}
 	}
 
 	view.review = reviewed
 	view.file, view.fileIndex = nil, -1
-	view.rows, view.segments, view.words = nil, nil, nil
 	if len(reviewed.Files) == 0 {
+		view.code.SetText("", "")
 		return
 	}
 	index := min(max(previousIndex, 0), len(reviewed.Files)-1)
@@ -375,12 +472,11 @@ func (view *CodeView) SetReview(reviewed *review.Review) {
 	}
 	view.ShowFile(index)
 	if view.file.Diff.Path() == path {
-		view.scroll = view.clampScroll(scroll)
-		view.scrollTarget = view.scroll
-		view.current = -1
+		place.Change = -1
+		view.restore(place)
 		for candidate, change := range view.file.Changes {
 			if change.ID == changeID {
-				view.focusChange(candidate, true)
+				view.code.GoToChange(candidate)
 				break
 			}
 		}
@@ -388,6 +484,13 @@ func (view *CodeView) SetReview(reviewed *review.Review) {
 	if view.OnFileShown != nil {
 		view.OnFileShown(index)
 	}
+}
+
+// restore goes back to a place in the file on show, its folds staying as they
+// are now.
+func (view *CodeView) restore(place code.Place) {
+	place.State.Opened = view.stateAtTop().Opened
+	view.code.Restore(place)
 }
 
 // SetScope names the commit reviewed in the header; "" for the whole range.
@@ -403,272 +506,91 @@ func (view *CodeView) Status() string { return view.status }
 func (view *CodeView) FileIndex() int { return view.fileIndex }
 
 // Current is the change in focus in the file on show, -1 for none.
-func (view *CodeView) Current() int { return view.current }
+func (view *CodeView) Current() int {
+	if view.file == nil {
+		return -1
+	}
+	return view.code.Change()
+}
 
-// Refresh lays the file out again, keeping the scroll position, after
-// something the rows show has changed, such as a note.
+// Refresh shows the file anew where it is, after something shown with it has
+// changed, such as a note. What was selected no longer is.
 func (view *CodeView) Refresh() {
-	if view.file != nil {
-		view.rebuildRows()
+	if view.file == nil {
+		return
 	}
+	place := view.code.Place()
+	view.present()
+	view.restore(place)
 }
 
-// SetSplit chooses the side-by-side layout, or unified, keeping the line at
-// the top of the view in place.
 // SetTheme colours the view with theme from the next frame.
-func (view *CodeView) SetTheme(theme themes.Theme) {
-	view.theme = theme
-}
+func (view *CodeView) SetTheme(theme themes.Theme) { view.theme = theme }
 
-func (view *CodeView) SetSplit(split bool) {
-	view.split = split
-	if view.file != nil {
-		view.relayout()
-	}
-}
+// SetSplit chooses the side-by-side layout, or unified.
+func (view *CodeView) SetSplit(split bool) { view.code.SetSplit(split) }
 
-// SetFolds changes how unchanged lines fold, keeping the line at the top
-// of the view in place.
+// Split reports whether the reviewer chose the side-by-side layout.
+func (view *CodeView) Split() bool { return view.code.Split() }
+
+// SetFolds changes how unchanged lines fold.
 func (view *CodeView) SetFolds(folds FoldSettings) {
 	view.folds = folds
-	if view.file != nil {
-		view.relayout()
-	}
+	view.Refresh()
 }
 
 // SetTabWidth changes the columns a tab spans.
 func (view *CodeView) SetTabWidth(width int) {
-	view.tabWidth = max(1, width)
-	if view.file != nil {
-		view.relayout()
-	}
+	view.code.TabWidth = max(1, width)
+	view.Refresh()
 }
 
-// Split reports whether the reviewer chose the side-by-side layout.
-func (view *CodeView) Split() bool { return view.split }
+// Face is the face the code is drawn with.
+func (view *CodeView) Face() *text.GoTextFace { return view.face }
 
-// wrapColumns is how wide notes are wrapped: the code area, less a margin.
-func (view *CodeView) wrapColumns() int {
-	geometry := view.layout()
-	return max(20, int((float64(geometry.body.Max.X)-geometry.codeX)/view.characterWidth)-2)
+// SetFace draws with another size of the face, as when the text is zoomed.
+func (view *CodeView) SetFace(face *text.GoTextFace) {
+	if face == nil || face == view.face {
+		return
+	}
+	view.face = face
+	view.measure()
+	view.scaling.Set(view.scale * face.Size / view.faceSize)
+	view.code.SetLocation(view.layout().body)
 }
 
-func (view *CodeView) rebuildRows() {
-	view.selection, view.selecting = Selection{}, false
-	view.splitRows = view.wantSplit()
-	view.noteColumns = view.wrapColumns()
-	annotations := view.annotations[view.file]
-	shown := append(annotatedLines(annotations), rangeLines(view.file)...)
-	shown = append(shown, scopeLines(annotations)...)
-	view.scopeSlot = scopeSlots(annotations)
-	view.rows = AddNotes(view.file, BuildRows(view.file, view.folds, shown...), view.noteColumns, view.tabWidth, view.hiddenNotes[view.file])
-	if view.splitRows {
-		view.rows = SplitRows(view.rows, view.file.Diff.Lines)
-	}
-	view.rows = AddRangeNotes(view.rows, view.file.Placed, view.noteColumns, view.tabWidth, view.splitRows, view.rangeStates)
-	view.rows = AddOldNotes(view.rows, view.file.Old, view.noteColumns, view.tabWidth)
-	view.rows = AddAnnotations(view.rows, annotations, view.isOpen, view.noteColumns, view.tabWidth, view.splitRows)
-	view.changeRow = make([]int, len(view.file.Changes))
-	for index, change := range view.file.Changes {
-		view.changeRow[index] = view.rowOfLine(change.First)
-	}
+// measure works out the sizes the header, footer and menu draw by.
+func (view *CodeView) measure() {
+	view.characterWidth = text.Advance("0", view.face)
+	view.lineHeight = math.Round(view.face.Size * 1.5)
+	metrics := view.face.Metrics()
+	view.textOffset = math.Round((view.lineHeight - (metrics.HAscent + metrics.HDescent)) / 2)
 }
 
-// geometry ---------------------------------------------------------------
-
+// layout is where the parts are, from the top.
 type layout struct {
-	header    image.Rectangle
-	body      image.Rectangle
-	footer    image.Rectangle
-	scrollbar image.Rectangle
-	// marginX and marginEnd bound the margin, when one is shown.
-	marginX    float64
-	marginEnd  float64
-	freshX     float64 // centre of the dot marking a fresh change
-	checkboxX  float64
-	oldNumberX float64 // right edge of the old line number
-	newNumberX float64 // right edge of the new line number
-	markerX    float64
-	codeX      float64
-	// codeEnd is the right edge of the code codeX starts: the divider when
-	// split, else the body's edge.
-	codeEnd float64
-
-	// split places two panes: the old file from leftPaneX, with its number
-	// at oldNumberX, marker at markerX and code at codeX; the new file from
-	// dividerX, with its number at newNumberX, marker at rightMarkerX and code
-	// at rightCodeX.
-	split        bool
-	leftPaneX    float64
-	dividerX     float64
-	rightMarkerX float64
-	rightCodeX   float64
-	// paneColumns is how many columns of code a pane would hold, split or not.
-	paneColumns int
+	header image.Rectangle
+	body   image.Rectangle
+	footer image.Rectangle
 }
-
-// minimumPaneColumns is the narrowest pane worth splitting for; below it the
-// view shows unified.
-const minimumPaneColumns = 60
 
 func (view *CodeView) layout() layout {
 	rect := view.widget.Rect
-	headerHeight := int(view.lineHeight * 1.6)
-	footerHeight := int(view.lineHeight * 1.4)
-	scrollbarWidth := int(12 * view.scale)
-
-	var result layout
-	result.header = image.Rect(rect.Min.X, rect.Min.Y, rect.Max.X, rect.Min.Y+headerHeight)
-	result.footer = image.Rect(rect.Min.X, rect.Max.Y-footerHeight, rect.Max.X, rect.Max.Y)
-	result.body = image.Rect(rect.Min.X, result.header.Max.Y, rect.Max.X-scrollbarWidth, result.footer.Min.Y)
-	result.scrollbar = image.Rect(result.body.Max.X, result.body.Min.Y, rect.Max.X, result.body.Max.Y)
-
-	digits := 3
-	if view.file != nil {
-		digits = max(digits, len(strconv.Itoa(len(view.file.Diff.Lines))))
-	}
-	numberWidth := float64(digits) * view.characterWidth
-	gap := view.characterWidth
-	x := float64(rect.Min.X) + 6*view.scale
-	if view.marginShown() {
-		result.marginX = x + 6*view.scale
-		result.marginEnd = result.marginX + float64(view.margin.Width)*view.characterWidth
-		x = result.marginEnd + gap
-	}
-	result.freshX = x + 4*view.scale
-	x += 10 * view.scale
-	result.checkboxX = x
-	x += view.lineHeight + gap
-	result.oldNumberX = x + numberWidth
-	x += numberWidth + gap
-	result.newNumberX = x + numberWidth
-	x += numberWidth + gap
-	result.markerX = x
-	x += 2 * view.characterWidth
-	result.codeX = x
-	result.codeEnd = float64(result.body.Max.X)
-
-	paneX := result.checkboxX + view.lineHeight + gap
-	paneWidth := (float64(result.body.Max.X) - paneX) / 2
-	result.paneColumns = int((paneWidth - numberWidth - gap - 2*view.characterWidth) / view.characterWidth)
-	if !view.splitRows {
-		return result
-	}
-	result.split = true
-	result.leftPaneX = paneX - gap/2
-	result.oldNumberX = paneX + numberWidth
-	result.markerX = result.oldNumberX + gap
-	result.codeX = result.markerX + 2*view.characterWidth
-	result.dividerX = math.Round(paneX + paneWidth)
-	result.codeEnd = result.dividerX
-	result.newNumberX = result.dividerX + gap + numberWidth
-	result.rightMarkerX = result.newNumberX + gap
-	result.rightCodeX = result.rightMarkerX + 2*view.characterWidth
-	return result
-}
-
-// codeAt says which pane's code a screen x is over: right for the new
-// file's pane when split, ok false over the gutters. Unified has one pane,
-// the left.
-func (geometry layout) codeAt(x int) (right bool, ok bool) {
-	position := float64(x)
-	switch {
-	case geometry.split && position >= geometry.rightCodeX:
-		return true, true
-	case position >= geometry.codeX && position < geometry.codeEnd:
-		return false, true
-	}
-	return false, false
-}
-
-// paneCodeX is where the code of a pane starts.
-func (geometry layout) paneCodeX(right bool) float64 {
-	if right {
-		return geometry.rightCodeX
-	}
-	return geometry.codeX
-}
-
-// markPane is the pane a mark made in a pane shows in: either, unified.
-func (view *CodeView) markPane(right bool) pane {
-	switch {
-	case !view.splitRows:
-		return bothPanes
-	case right:
-		return rightPane
-	}
-	return leftPane
-}
-
-// wantSplit reports whether the file on show should be split: the reviewer
-// chose split, the file has two sides (not added, deleted, or a source file
-// outside the diff), and the panes are wide enough.
-func (view *CodeView) wantSplit() bool {
-	if !view.split || view.file == nil || view.InSource() {
-		return false
-	}
-	if status := view.file.Diff.Status; status == diff.AddedFile || status == diff.DeletedFile {
-		return false
-	}
-	return view.layout().paneColumns >= minimumPaneColumns
-}
-
-// relayout rebuilds the rows after the layout changed, keeping the line at
-// the top of the view in place.
-func (view *CodeView) relayout() {
-	top := -1
-	if index := int(view.scroll); index >= 0 && index < len(view.rows) {
-		top = view.rows[index].AnyLine()
-	}
-	view.rebuildRows()
-	if top >= 0 {
-		view.scroll = view.clampScroll(float64(view.rowOfLine(top)))
-		view.scrollTarget = view.scroll
+	top := min(rect.Min.Y+int(view.lineHeight*1.6), rect.Max.Y)
+	bottom := max(rect.Max.Y-int(view.lineHeight*1.4), top)
+	return layout{
+		header: image.Rect(rect.Min.X, rect.Min.Y, rect.Max.X, top),
+		body:   image.Rect(rect.Min.X, top, rect.Max.X, bottom),
+		footer: image.Rect(rect.Min.X, bottom, rect.Max.X, rect.Max.Y),
 	}
 }
 
-func (view *CodeView) visibleRows() float64 {
-	return float64(view.layout().body.Dy()) / view.lineHeight
-}
-
-// rowAt is the row under a screen y within the body, or -1.
-func (view *CodeView) rowAt(y int) int {
-	body := view.layout().body
-	row := int(view.scroll + float64(y-body.Min.Y)/view.lineHeight)
-	if row < 0 || row >= len(view.rows) {
-		return -1
-	}
-	return row
-}
-
-func (view *CodeView) clampScroll(value float64) float64 {
-	limit := math.Max(0, float64(len(view.rows))-view.visibleRows()+1)
-	return math.Max(0, math.Min(value, limit))
+// visibleRows is about how many rows show, for a page of them.
+func (view *CodeView) visibleRows() int {
+	return int(float64(view.layout().body.Dy()) / view.lineHeight)
 }
 
 // navigation -------------------------------------------------------------
-
-// rowOfLine is the row showing line, or the fold hiding it.
-func (view *CodeView) rowOfLine(line int) int {
-	for index, row := range view.rows {
-		if row.Line == line || (view.splitRows && row.Kind == RowLine && row.Right == line) ||
-			(row.Kind == RowFold && line >= row.Line && line <= row.FoldEnd) {
-			return index
-		}
-	}
-	return 0
-}
-
-// focusChange puts change index in focus and scrolls it to a quarter of the
-// way down the view, so the code above it is in sight too.
-func (view *CodeView) focusChange(index int, instant bool) {
-	view.current = index
-	row := view.changeRow[index]
-	view.scrollTarget = view.clampScroll(float64(row) - math.Floor(view.visibleRows()/4))
-	if instant {
-		view.scroll = view.scrollTarget
-	}
-}
 
 // step moves to the next (direction 1) or previous (-1) change, crossing into
 // the next file that has changes. With unchecked set it skips checked ones.
@@ -677,7 +599,7 @@ func (view *CodeView) step(direction int, unchecked bool) {
 	if view.Stepper != nil && view.Stepper(direction, unchecked) {
 		return
 	}
-	fileIndex, change := view.fileIndex, view.current
+	fileIndex, change := view.fileIndex, view.Current()
 	for visited := 0; visited <= len(view.review.Files); {
 		file := view.review.Files[fileIndex]
 		for change += direction; change >= 0 && change < len(file.Changes); change += direction {
@@ -700,11 +622,12 @@ func (view *CodeView) step(direction int, unchecked bool) {
 // done with: on to the next unchecked change, as x goes. Unchecked, it
 // stays, to be looked at again.
 func (view *CodeView) ToggleCurrent() {
-	if view.current < 0 {
+	if view.Current() < 0 {
 		return
 	}
-	checked := !view.file.Checked[view.current]
-	view.setChecked(view.current, checked)
+	current := view.Current()
+	checked := !view.file.Checked[current]
+	view.setChecked(current, checked)
 	if checked {
 		view.step(1, true)
 	}
@@ -724,7 +647,7 @@ func (view *CodeView) goTo(fileIndex int, change int) {
 			view.OnFileShown(fileIndex)
 		}
 	}
-	view.focusChange(change, false)
+	view.code.GoToChange(change)
 }
 
 func (view *CodeView) stepFile(direction int) {
@@ -790,24 +713,6 @@ func (view *CodeView) ToggleFile(file *review.File) {
 	view.CheckFile(file, !file.Done())
 }
 
-// toggleAllFolds opens every fold, or closes them all when none is closed.
-func (view *CodeView) toggleAllFolds() {
-	anyFolded := false
-	for _, row := range view.rows {
-		if row.Kind == RowFold {
-			anyFolded = true
-			view.file.Expanded[row.Line] = true
-		}
-	}
-	if !anyFolded {
-		clear(view.file.Expanded)
-	}
-	view.rebuildRows()
-	if view.current >= 0 {
-		view.focusChange(view.current, true)
-	}
-}
-
 // input ------------------------------------------------------------------
 
 // Update is part of ebitenui's widget interface.
@@ -830,14 +735,9 @@ func (view *CodeView) Update(updateObject *widget.UpdateObject) {
 	if view.file == nil {
 		return
 	}
-	view.handleMenuOpening()
+	view.handleMenuKey()
 	if view.menu != nil {
 		return
-	}
-	if view.wantSplit() != view.splitRows {
-		view.relayout() // the view was resized past the split width
-	} else if view.file.NoteCount() > 0 && view.wrapColumns() != view.noteColumns {
-		view.rebuildRows() // the view was resized: rewrap the notes
 	}
 	if !view.Browsing {
 		view.handleNoteKey()
@@ -851,16 +751,12 @@ func (view *CodeView) Update(updateObject *widget.UpdateObject) {
 		}
 	}
 	if !view.Suspended {
+		view.mouse = image.Pt(ebiten.CursorPosition())
 		view.handleKeys()
 	}
-	view.handleMouse()
-
-	view.scrollTarget = view.clampScroll(view.scrollTarget)
-	view.scroll += (view.scrollTarget - view.scroll) * 0.35
-	if math.Abs(view.scrollTarget-view.scroll) < 0.01 {
-		view.scroll = view.scrollTarget
+	if view.file != nil {
+		view.code.Update(updateObject)
 	}
-	view.scrollColumn = max(0, min(view.scrollColumn, view.maxWidth-10))
 }
 
 // handleFileless handles the keys that work with no file on show. They come
@@ -908,7 +804,7 @@ func (view *CodeView) handleFileless() bool {
 
 func (view *CodeView) handleKeys() {
 	shift := ebiten.IsKeyPressed(ebiten.KeyShift)
-	page := math.Max(1, view.visibleRows()-3)
+	page := max(1, view.visibleRows()-3)
 
 	// With Control (or Command) held, letters are shortcuts, not the
 	// review keys: Ctrl+X must not mark a change reviewed.
@@ -989,21 +885,21 @@ func (view *CodeView) handleKeys() {
 	// their letters. The letters named for what they do are matched typed.
 	switch {
 	case repeating(ebiten.KeyJ), repeating(ebiten.KeyArrowDown):
-		view.scrollTarget += 2
+		view.code.Scroll(2, 0)
 	case repeating(ebiten.KeyK), repeating(ebiten.KeyArrowUp):
-		view.scrollTarget -= 2
+		view.code.Scroll(-2, 0)
 	case repeating(ebiten.KeyPageDown):
-		view.scrollTarget += page
+		view.code.Scroll(page, 0)
 	case repeating(ebiten.KeyPageUp):
-		view.scrollTarget -= page
+		view.code.Scroll(-page, 0)
 	case inpututil.IsKeyJustPressed(ebiten.KeyHome):
 		view.ScrollToTop()
 	case inpututil.IsKeyJustPressed(ebiten.KeyEnd):
 		view.ScrollToEnd()
 	case repeating(ebiten.KeyH), repeating(ebiten.KeyArrowLeft):
-		view.scrollColumn -= 4
+		view.code.Scroll(0, -4)
 	case repeating(ebiten.KeyL), repeating(ebiten.KeyArrowRight):
-		view.scrollColumn += 4
+		view.code.Scroll(0, 4)
 	case typed('n'):
 		view.StepChange(1)
 	case typed('N'):
@@ -1021,7 +917,7 @@ func (view *CodeView) handleKeys() {
 	case typed('t'):
 		view.ToggleAllAnnotations()
 	case typed('s'):
-		view.SetSplit(!view.split)
+		view.SetSplit(!view.Split())
 	case typed('g') && view.OnGroups != nil:
 		view.OnGroups(false)
 	case typed('G') && view.OnGroups != nil:
@@ -1037,119 +933,170 @@ func (view *CodeView) handleKeys() {
 	}
 }
 
+// handleNoteKey opens the note editor when the key that typed c comes up,
+// not when it goes down. The character can reach ebitenui a tick after the
+// key reads as pressed, so opening sooner let the editor, focused by then,
+// catch the "c". By the release it has been delivered, and key repeat has
+// stopped. A "c" typed into the editor disarms it, so the editor cannot
+// reopen when that key comes up after Enter.
+func (view *CodeView) handleNoteKey() {
+	if !view.noteKey.update('c', !view.Suspended) || view.Suspended {
+		return
+	}
+	if view.HasSelection() && view.OnNoteSelection != nil {
+		view.OnNoteSelection()
+		return
+	}
+	if view.Current() >= 0 && view.OnEditNote != nil {
+		view.OnEditNote(view.file, view.Current())
+	}
+}
+
+// handleAskKey opens the AI question when a comes up, for the reason
+// handleNoteKey gives.
+func (view *CodeView) handleAskKey() {
+	if !view.askKey.update('a', !view.Suspended) || view.Suspended || view.OnAsk == nil {
+		return
+	}
+	if view.Current() < 0 {
+		view.Notices.Notify("Put a change in focus (n) to ask about it")
+		return
+	}
+	view.OnAsk(view.file, view.Current(), view.SelectedText())
+}
+
+// handlePullListKey lists pull requests when p comes up, for the reason
+// handleNoteKey gives: the list's filter takes the keys. It works with no
+// file on show, as when grasp pr starts with no pull request.
+func (view *CodeView) handlePullListKey() {
+	if view.pullListKey.update('p', !view.Suspended) && !view.Suspended && view.OnPullList != nil {
+		view.OnPullList()
+	}
+}
+
+// takePress takes a press beside a change: it checks it, or unchecks it.
+func (view *CodeView) takePress(spot code.Spot, _ image.Point) bool {
+	if !spot.Beside || spot.Change < 0 {
+		return false
+	}
+	view.code.SetChange(spot.Change)
+	view.setChecked(spot.Change, !view.file.Checked[spot.Change])
+	return true
+}
+
 // ChangeAt is the file on show and the change whose lines or note are at a
 // screen point, with ok false when the point is on anything else.
 func (view *CodeView) ChangeAt(point image.Point) (*review.File, int, bool) {
-	if view.file == nil || !point.In(view.layout().body) {
+	if view.file == nil {
 		return nil, 0, false
 	}
-	index := view.rowAt(point.Y)
-	if index < 0 || view.rows[index].Change < 0 {
-		return nil, 0, false
+	spot, ok := view.code.SpotAt(point)
+	if change := view.changeOf(spot); ok && change >= 0 {
+		return view.file, change, true
 	}
-	return view.file, view.rows[index].Change, true
+	return nil, 0, false
+}
+
+// changeOf is the change at a spot: of its line, or of the note there.
+func (view *CodeView) changeOf(spot code.Spot) int {
+	if kind, index := noteOf(spot.Note); kind == changeNote {
+		return index
+	}
+	return spot.Change
 }
 
 // SetSearch searches the file for query, highlights every match and steps
 // to the first one at or after the top of the view. An empty query clears
 // the search.
 func (view *CodeView) SetSearch(query string) {
-	view.search = query
-	if query != "" {
-		view.lastSearch = query
-	}
-	view.findMatches()
-	if view.file == nil || len(view.matches) == 0 {
+	view.search, view.match = query, 0
+	view.code.Find(query)
+	if query == "" {
 		return
 	}
-	line := 0
-	if top := int(view.scroll); top < len(view.rows) {
-		line = view.rows[top].AnyLine()
-	}
-	view.currentMatch = NextMatch(view.matches, line, 0, 1)
-	view.revealMatch()
+	view.lastSearch = query
+	view.StepMatch(1)
 }
 
 // StepMatch steps to the next match (direction 1) or the previous (-1),
 // wrapping around the file.
 func (view *CodeView) StepMatch(direction int) {
-	if len(view.matches) == 0 {
-		return
+	if view.file != nil {
+		view.match = view.code.Next(direction)
 	}
-	line, offset := 0, 0
-	if view.currentMatch >= 0 {
-		current := view.matches[view.currentMatch]
-		line, offset = current.Line, current.Start
-		if direction > 0 {
-			offset++
-		}
-	}
-	view.currentMatch = NextMatch(view.matches, line, offset, direction)
-	view.revealMatch()
 }
 
 // FindAgain steps to the next match (direction 1) or the previous (-1). With
 // no search highlighted it brings back the last query first, stepping from
 // the top of the view; it does nothing if nothing was ever searched.
 func (view *CodeView) FindAgain(direction int) {
-	if view.search != "" {
-		view.StepMatch(direction)
-		return
+	if view.search == "" {
+		if view.lastSearch == "" || view.file == nil {
+			return
+		}
+		view.search = view.lastSearch
+		view.code.Find(view.search)
 	}
-	if view.lastSearch == "" || view.file == nil {
-		return
-	}
-	view.search = view.lastSearch
-	view.findMatches()
-	if len(view.matches) == 0 {
-		return
-	}
-	line := 0
-	if top := int(view.scroll); top < len(view.rows) {
-		line = view.rows[top].AnyLine()
-	}
-	view.currentMatch = NextMatch(view.matches, line, 0, direction)
-	view.revealMatch()
+	view.StepMatch(direction)
 }
 
 // SearchActive reports whether a search is highlighted.
 func (view *CodeView) SearchActive() bool { return view.search != "" }
 
-func (view *CodeView) findMatches() {
-	view.matches, view.matchesByLine, view.currentMatch = nil, nil, -1
-	if view.file == nil || view.search == "" {
-		return
+// HasSelection reports whether text is selected: some by letter, or more
+// lines than the one pressed.
+func (view *CodeView) HasSelection() bool {
+	if view.file == nil {
+		return false
 	}
-	view.matches = FindMatches(view.file.Diff.Lines, view.search)
-	view.matchesByLine = map[int][]int{}
-	for index, match := range view.matches {
-		view.matchesByLine[match.Line] = append(view.matchesByLine[match.Line], index)
+	if _, ok := view.code.Selection(); ok {
+		return true
 	}
+	_, first, last, ok := view.code.PickedOn()
+	return ok && first != last
 }
 
-// revealMatch brings the current match into view, opening the fold that
-// hides it if there is one.
-func (view *CodeView) revealMatch() {
-	if view.currentMatch < 0 {
-		return
+// SelectedText is the selected code, "" when nothing is selected.
+func (view *CodeView) SelectedText() string {
+	if !view.HasSelection() {
+		return ""
 	}
-	match := view.matches[view.currentMatch]
-	view.revealAt(match.Line, match.Start)
+	return view.code.PickedText()
 }
 
-// HasSelection reports whether text is selected.
-func (view *CodeView) HasSelection() bool { return !view.selection.Empty() }
+// SelectedLines are the lines the selection touches, as diff line indexes
+// first to last, and whether it is on the old side: it keeps to the side it
+// began on. A selection that ends at the start of a line leaves that line
+// out.
+func (view *CodeView) SelectedLines() (int, int, bool, bool) {
+	if !view.HasSelection() {
+		return 0, 0, false, false
+	}
+	side, first, last, _ := view.code.PickedOn()
+	if selection, ok := view.code.Selection(); ok && selection.End == 0 && last > first {
+		last--
+	}
+	return view.indexOf(side, first), view.indexOf(side, last), side == diff.Old, true
+}
 
 // ClearSelection drops the selection.
-func (view *CodeView) ClearSelection() { view.selection, view.selecting = Selection{}, false }
+func (view *CodeView) ClearSelection() { view.code.Unpick() }
 
-// HasMarkedLine says a line clicked is marked in the file on show.
+// HasMarkedLine says a line pressed is marked in the file on show: shift and
+// a press select from it.
 func (view *CodeView) HasMarkedLine() bool {
-	return view.marked.file != nil && view.marked.file == view.file
+	if view.file == nil || view.HasSelection() {
+		return false
+	}
+	_, _, _, ok := view.code.PickedOn()
+	return ok
 }
 
-// ClearMarkedLine forgets the line clicked.
-func (view *CodeView) ClearMarkedLine() { view.marked = markedLine{} }
+// ClearMarkedLine forgets the line pressed.
+func (view *CodeView) ClearMarkedLine() {
+	view.code.Unpick()
+	view.marked = markedLine{}
+}
 
 // copy hands the selection to the host for the clipboard, or with nothing
 // selected the change in focus.
@@ -1157,13 +1104,12 @@ func (view *CodeView) copy() {
 	if view.OnCopy == nil {
 		return
 	}
-	if !view.selection.Empty() {
-		text := SelectedText(view.rows, view.file.Diff.Lines, view.selection, view.tabWidth)
+	if text := view.SelectedText(); text != "" {
 		view.OnCopy(text, describeLines(text, "selection"))
 		return
 	}
-	if view.current >= 0 {
-		change := view.file.Changes[view.current]
+	if current := view.Current(); current >= 0 {
+		change := view.file.Changes[current]
 		text := ChangeText(view.file.Diff.Lines, change.First, change.Last)
 		view.OnCopy(text, describeLines(text, "change"))
 	}
@@ -1171,15 +1117,18 @@ func (view *CodeView) copy() {
 
 // copyChangeMarkdown hands the host the change in focus as Markdown — its
 // location, the change as a diff, and its note — to paste to the author.
-func (view *CodeView) copyChangeMarkdown() {
-	if view.OnCopy == nil || view.current < 0 {
+func (view *CodeView) copyChangeMarkdown() { view.CopyChange(view.Current()) }
+
+// CopyChange copies a change of the file on show as Markdown.
+func (view *CodeView) CopyChange(change int) {
+	if view.OnCopy == nil || view.file == nil || change < 0 || change >= len(view.file.Changes) {
 		return
 	}
 	description := "change as Markdown"
-	if view.file.Notes[view.current] != "" {
+	if view.file.Notes[change] != "" {
 		description = "change and note as Markdown"
 	}
-	view.OnCopy(export.Change(view.file, view.current), description)
+	view.OnCopy(export.Change(view.file, change), description)
 }
 
 func describeLines(text string, what string) string {
@@ -1195,218 +1144,6 @@ func controlPressed() bool {
 	return ebiten.IsKeyPressed(ebiten.KeyControl) || ebiten.IsKeyPressed(ebiten.KeyMeta)
 }
 
-// positionAt is the caret position under a screen point in the code of a
-// pane, clamped to the rows and to column 0, for selecting by dragging.
-func (view *CodeView) positionAt(point image.Point, geometry layout, right bool) Position {
-	row := int(view.scroll + float64(point.Y-geometry.body.Min.Y)/view.lineHeight)
-	row = max(0, min(row, len(view.rows)-1))
-	column := view.scrollColumn + int(math.Round((float64(point.X)-geometry.paneCodeX(right))/view.characterWidth))
-	return Position{Row: row, Column: max(0, column)}
-}
-
-// handleNoteKey opens the note editor when the key that typed c comes up,
-// not when it goes down. The character can reach ebitenui a tick after the
-// key reads as pressed, so opening sooner let the editor, focused by then,
-// catch the "c". By the release it has been delivered, and key repeat has
-// stopped. A "c" typed into the editor disarms it, so the editor cannot
-// reopen when that key comes up after Enter.
-func (view *CodeView) handleNoteKey() {
-	if !view.noteKey.update('c', !view.Suspended) || view.Suspended {
-		return
-	}
-	if !view.selection.Empty() && view.OnNoteSelection != nil {
-		view.OnNoteSelection()
-		return
-	}
-	if view.current >= 0 && view.OnEditNote != nil {
-		view.OnEditNote(view.file, view.current)
-	}
-}
-
-// handleAskKey opens the AI question when a comes up, for the reason
-// handleNoteKey gives.
-func (view *CodeView) handleAskKey() {
-	if !view.askKey.update('a', !view.Suspended) || view.Suspended || view.OnAsk == nil {
-		return
-	}
-	if view.current < 0 {
-		view.Notices.Notify("Put a change in focus (n) to ask about it")
-		return
-	}
-	view.OnAsk(view.file, view.current, view.SelectedText())
-}
-
-// handlePullListKey lists pull requests when p comes up, for the reason
-// handleNoteKey gives: the list's filter takes the keys. It works with no
-// file on show, as when grasp pr starts with no pull request.
-func (view *CodeView) handlePullListKey() {
-	if view.pullListKey.update('p', !view.Suspended) && !view.Suspended && view.OnPullList != nil {
-		view.OnPullList()
-	}
-}
-
-// SelectedText is the selected code, "" when nothing is selected.
-func (view *CodeView) SelectedText() string {
-	if view.file == nil {
-		return ""
-	}
-	return SelectedText(view.rows, view.file.Diff.Lines, view.selection, view.tabWidth)
-}
-
-func (view *CodeView) handleMouse() {
-	geometry := view.layout()
-	cursorX, cursorY := ebiten.CursorPosition()
-	cursor := image.Pt(cursorX, cursorY)
-
-	// Ctrl+wheel is a zoom, the app's, as pixframe's scrolls leave it.
-	zooming := ebiten.IsKeyPressed(ebiten.KeyControl) || ebiten.IsKeyPressed(ebiten.KeyMeta)
-	if cursor.In(view.widget.Rect) && !zooming {
-		wheelX, wheelY := ebiten.Wheel()
-		if ebiten.IsKeyPressed(ebiten.KeyShift) {
-			wheelX, wheelY = -wheelY, 0
-		}
-		view.scrollTarget -= wheelY * 3
-		view.scrollColumn -= int(math.Round(wheelX * 4))
-	}
-
-	// right says which pane the cursor is over, onCode whether it is over
-	// code at all.
-	right, onCode := geometry.codeAt(cursor.X)
-	onCode = onCode && cursor.In(geometry.body)
-	view.mouseRow = -1
-	view.mouseToken = mouseToken{}
-	if cursor.In(geometry.body) && !view.Suspended {
-		view.mouseRow = view.rowAt(cursor.Y)
-		if onCode {
-			column := view.scrollColumn + int(math.Floor((float64(cursor.X)-geometry.paneCodeX(right))/view.characterWidth))
-			view.mouseToken = view.tokenAt(view.mouseRow, column, right)
-		}
-	}
-
-	// With Ctrl held, the identifier under the mouse is marked when a click
-	// would navigate, and the cursor becomes a hand.
-	if controlPressed() && !view.selecting && onCode {
-		column := view.scrollColumn + int(math.Floor((float64(cursor.X)-geometry.paneCodeX(right))/view.characterWidth))
-		view.hoverAt(view.rowAt(cursor.Y), column, right, ebiten.IsKeyPressed(ebiten.KeyShift))
-	} else if view.hover.active || view.hover.queryValid {
-		view.clearHover()
-	}
-	if view.hover.active {
-		// Every tick: the UI puts the cursor back to the arrow on each
-		// update and sets the shape asked for during it.
-		input.SetCursorShape(input.CURSOR_POINTER)
-	}
-
-	// The mouse's back button goes back, as in a browser.
-	if inpututil.IsMouseButtonJustPressed(ebiten.MouseButton3) && cursor.In(view.widget.Rect) && view.OnBack != nil {
-		view.OnBack()
-	}
-	if inpututil.IsMouseButtonJustPressed(ebiten.MouseButton4) && cursor.In(view.widget.Rect) && view.OnForward != nil {
-		view.OnForward()
-	}
-	if view.handleMarginMouse(cursor, geometry, inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonLeft)) {
-		return // a click on the margin goes to its commit
-	}
-	if inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonLeft) {
-		view.selection = Selection{}
-		view.jump.active = false
-		switch {
-		case controlPressed() && onCode:
-			// Ctrl+click navigates; it neither selects nor clicks the row.
-			column := view.scrollColumn + int(math.Floor((float64(cursor.X)-geometry.paneCodeX(right))/view.characterWidth))
-			request, ok := view.requestAt(view.rowAt(cursor.Y), column, right, ebiten.IsKeyPressed(ebiten.KeyShift))
-			if view.hover.active {
-				// Mark what was clicked: for references it says what the
-				// list is of, and going back from any of them marks it again.
-				view.jump = view.hover.jumpMark
-			}
-			if ok && view.OnNavigate != nil {
-				view.OnNavigate(request)
-			}
-		case cursor.In(geometry.scrollbar):
-			view.dragging = true
-		case cursor.In(geometry.body):
-			if onCode && ebiten.IsKeyPressed(ebiten.KeyShift) && view.selectToMarked(view.rowAt(cursor.Y)) {
-				break
-			}
-			view.click(cursor, geometry)
-			if onCode {
-				view.markLine(view.rowAt(cursor.Y), right)
-			}
-			if onCode && len(view.rows) > 0 {
-				// A selection keeps to the pane it started in.
-				position := view.positionAt(cursor, geometry, right)
-				view.selection = Selection{Anchor: position, Head: position, Right: right}
-				view.selecting = true
-			}
-		}
-	}
-	if view.selecting {
-		if !ebiten.IsMouseButtonPressed(ebiten.MouseButtonLeft) {
-			view.selecting = false
-		} else {
-			view.selection.Head = view.positionAt(cursor, geometry, view.selection.Right)
-			// Dragging past the top or bottom scrolls, faster the further out.
-			if cursor.Y < geometry.body.Min.Y {
-				view.scrollTarget -= math.Min(3, float64(geometry.body.Min.Y-cursor.Y)/view.lineHeight+0.3)
-			} else if cursor.Y >= geometry.body.Max.Y {
-				view.scrollTarget += math.Min(3, float64(cursor.Y-geometry.body.Max.Y)/view.lineHeight+0.3)
-			}
-		}
-	}
-	if view.dragging {
-		if !ebiten.IsMouseButtonPressed(ebiten.MouseButtonLeft) {
-			view.dragging = false
-		} else if geometry.scrollbar.Dy() > 0 {
-			fraction := float64(cursorY-geometry.scrollbar.Min.Y) / float64(geometry.scrollbar.Dy())
-			view.scrollTarget = fraction*float64(len(view.rows)) - view.visibleRows()/2
-			view.scroll = view.clampScroll(view.scrollTarget)
-		}
-	}
-}
-
-func (view *CodeView) click(cursor image.Point, geometry layout) {
-	index := view.rowAt(cursor.Y)
-	if index < 0 {
-		return
-	}
-	row := view.rows[index]
-	if row.Kind == RowFold {
-		view.file.Expanded[row.Line] = true
-		view.rebuildRows()
-		return
-	}
-	if row.Kind == RowAnnotation {
-		view.toggleAnnotation(row)
-		return
-	}
-	if row.Kind == RowRangeNote {
-		if view.OnEditRangeNote != nil {
-			view.OnEditRangeNote(view.file, row.RangeNote)
-		}
-		return
-	}
-	if row.Kind == RowOldNote {
-		if view.OnEditOldNote != nil {
-			view.OnEditOldNote(view.file, row.OldNote)
-		}
-		return
-	}
-	if row.Change < 0 {
-		return
-	}
-	view.current = row.Change
-	if row.Kind == RowNote {
-		if view.OnEditNote != nil {
-			view.OnEditNote(view.file, row.Change)
-		}
-		return
-	}
-	if float64(cursor.X) < geometry.checkboxX+view.lineHeight*1.2 {
-		view.setChecked(row.Change, !view.file.Checked[row.Change])
-	}
-}
-
 // repeating reports a key press, repeating while it is held.
 func repeating(key ebiten.Key) bool {
 	const delay, interval = 18, 3
@@ -1420,395 +1157,17 @@ func repeating(key ebiten.Key) bool {
 func (view *CodeView) Render(screen *ebiten.Image) {
 	view.widget.Render(screen)
 	rect := view.widget.Rect
-	canvas := screen.SubImage(rect).(*ebiten.Image)
-	fill(canvas, rect, view.theme.Background)
-
 	geometry := view.layout()
 	if view.file == nil {
+		canvas := screen.SubImage(rect).(*ebiten.Image)
+		fill(canvas, rect, view.theme.Background)
 		view.drawText(canvas, "No changes.", float64(geometry.body.Min.X)+20*view.scale, float64(geometry.body.Min.Y), view.theme.Dim, text.AlignStart)
 		return
 	}
-	view.drawBody(screen, geometry)
-	view.drawScrollbar(screen, geometry)
+	view.code.Render(screen)
 	view.drawHeader(screen, geometry)
 	view.drawFooter(screen, geometry)
 	view.drawMenu(screen)
-}
-
-func (view *CodeView) drawBody(screen *ebiten.Image, geometry layout) {
-	body := screen.SubImage(geometry.body).(*ebiten.Image)
-	theme := view.theme
-
-	if len(view.rows) == 0 {
-		message := "No content changes (a rename or a mode change)."
-		if view.file.Diff.Binary {
-			message = "Binary file."
-		}
-		view.drawText(body, message, geometry.codeX, float64(geometry.body.Min.Y)+view.lineHeight, theme.Dim, text.AlignStart)
-		return
-	}
-
-	first := int(view.scroll)
-	last := min(len(view.rows)-1, first+int(view.visibleRows())+1)
-	left := float64(geometry.body.Min.X)
-	width := float64(geometry.body.Dx())
-
-	for index := first; index <= last; index++ {
-		row := view.rows[index]
-		top := math.Round(float64(geometry.body.Min.Y) + (float64(index)-view.scroll)*view.lineHeight)
-
-		switch {
-		case row.Kind == RowFold:
-			fillFloat(body, left, top, width, view.lineHeight, theme.FoldBackground)
-			hidden := row.FoldEnd - row.Line + 1
-			label := fmt.Sprintf("···  %d unchanged lines  ···", hidden)
-			view.drawText(body, label, geometry.codeX, top, theme.Dim, text.AlignStart)
-		case row.Kind == RowNote:
-			fillFloat(body, left, top, width, view.lineHeight, theme.NoteBackground)
-			if row.Change == view.current {
-				fillFloat(body, left, top, 4*view.scale, view.lineHeight, theme.Accent)
-			}
-			if row.NoteFirst {
-				labelX := geometry.newNumberX
-				if geometry.split {
-					labelX = geometry.oldNumberX
-				}
-				view.drawText(body, "note", labelX, top, theme.Note, text.AlignEnd)
-			}
-			view.drawText(body, row.Note, geometry.codeX, top, theme.Text, text.AlignStart)
-		case row.Kind == RowAnnotation:
-			view.drawAnnotationRow(body, geometry, row, left, top, width)
-		case row.Kind == RowRangeNote, row.Kind == RowOldNote:
-			view.drawRangeNoteRow(body, geometry, row, left, top, width)
-		case geometry.split:
-			view.drawSplitRow(screen, body, geometry, index, row, top)
-		default:
-			view.drawUnifiedRow(screen, body, geometry, index, row, top)
-		}
-		if view.marked.shows(view, index) {
-			fillFloat(body, left, top, width, view.lineHeight, markedTint(theme.Text))
-			fillFloat(body, left, top, 3*view.scale, view.lineHeight, theme.Accent)
-		}
-		if index == view.mouseRow && row.Kind != RowFold && row.Kind != RowNote && row.Kind != RowAnnotation &&
-			row.Kind != RowRangeNote && row.Kind != RowOldNote {
-			fillFloat(body, left, top, width, view.lineHeight, mouseTint(theme.Text))
-		}
-	}
-	view.drawScopeBoxes(body, geometry)
-	if view.marginShown() {
-		view.drawMargin(body, geometry, first, last)
-	}
-}
-
-// lineBackground is the background of a changed line, or nil for an
-// unchanged one.
-func (view *CodeView) lineBackground(kind diff.LineKind, checked bool) color.Color {
-	switch {
-	case kind == diff.Added && checked:
-		return view.theme.AddedChecked
-	case kind == diff.Added:
-		return view.theme.AddedBackground
-	case kind == diff.Removed && checked:
-		return view.theme.RemovedChecked
-	case kind == diff.Removed:
-		return view.theme.RemovedBackground
-	}
-	return nil
-}
-
-func (view *CodeView) drawMarker(body *ebiten.Image, kind diff.LineKind, x float64, top float64) {
-	switch kind {
-	case diff.Added:
-		view.drawText(body, "+", x, top, view.theme.AddedMarker, text.AlignStart)
-	case diff.Removed:
-		view.drawText(body, "-", x, top, view.theme.RemovedMarker, text.AlignStart)
-	}
-}
-
-// drawGutter draws the focus bar, and on a change's first row its checkbox
-// and the dot that marks it fresh.
-func (view *CodeView) drawGutter(body *ebiten.Image, geometry layout, index int, row Row, top float64, checked bool) {
-	if row.Change < 0 {
-		return
-	}
-	if row.Change == view.current {
-		fillFloat(body, float64(geometry.body.Min.X), top, 4*view.scale, view.lineHeight, view.theme.Accent)
-	}
-	if mark := view.groupMark(row.Change); mark.Colour != nil {
-		fillFloat(body, float64(geometry.body.Min.X)+5*view.scale, top, 3*view.scale, view.lineHeight, mark.Colour)
-	}
-	if view.changeRow[row.Change] == index {
-		view.drawCheckbox(body, geometry.checkboxX, top, checked)
-		if view.file.Fresh[row.Change] {
-			radius := float32(math.Max(2, 3*view.scale))
-			vector.FillCircle(body, float32(geometry.freshX), float32(top+view.lineHeight/2), radius, view.theme.Fresh, true)
-		}
-		// A ring, so it shows around the fresh dot as well as alone.
-		if mark := view.groupMark(row.Change); mark.Moved && mark.Colour != nil {
-			radius := float32(math.Max(3, 5*view.scale))
-			vector.StrokeCircle(body, float32(geometry.freshX), float32(top+view.lineHeight/2), radius, float32(math.Max(1, view.scale)), mark.Colour, true)
-		}
-	}
-}
-
-// groupMark is how a change shows for the group in focus; none for no
-// change or no group.
-func (view *CodeView) groupMark(change int) GroupMark {
-	if change < 0 || view.OnGroupMark == nil || view.InSource() {
-		return GroupMark{}
-	}
-	return view.OnGroupMark(view.file, change)
-}
-
-func (view *CodeView) drawUnifiedRow(screen *ebiten.Image, body *ebiten.Image, geometry layout, index int, row Row, top float64) {
-	line := view.file.Diff.Lines[row.Line]
-	checked := row.Change >= 0 && view.file.Checked[row.Change]
-	faded := checked || view.groupMark(row.Change).Outside
-	if background := view.lineBackground(line.Kind, checked); background != nil {
-		fillFloat(body, float64(geometry.body.Min.X), top, float64(geometry.body.Dx()), view.lineHeight, background)
-	}
-	view.drawGutter(body, geometry, index, row, top, checked)
-	if line.Old > 0 {
-		view.drawText(body, strconv.Itoa(line.Old), geometry.oldNumberX, top, view.theme.LineNumber, text.AlignEnd)
-	}
-	if line.New > 0 {
-		view.drawText(body, strconv.Itoa(line.New), geometry.newNumberX, top, view.theme.LineNumber, text.AlignEnd)
-	}
-	view.drawMarker(body, line.Kind, geometry.markerX, top)
-	if view.covered(row.Line, "") {
-		view.drawRangeBar(body, geometry.markerX, top)
-	}
-	view.drawScopeBars(body, geometry.codeX, top, row.Line, scopeEither)
-	view.drawCode(screen, geometry, false, float64(geometry.body.Max.X), index, row.Line, top, faded)
-}
-
-// drawSplitRow draws the old line in the left pane and the new line in the
-// right, each with its own number, marker and code; an empty cell is shaded.
-func (view *CodeView) drawSplitRow(screen *ebiten.Image, body *ebiten.Image, geometry layout, index int, row Row, top float64) {
-	theme := view.theme
-	checked := row.Change >= 0 && view.file.Checked[row.Change]
-	faded := checked || view.groupMark(row.Change).Outside
-	paneLeft := float64(geometry.body.Min.X)
-	paneRight := float64(geometry.body.Max.X)
-
-	if row.Line >= 0 {
-		if background := view.lineBackground(view.file.Diff.Lines[row.Line].Kind, checked); background != nil {
-			fillFloat(body, paneLeft, top, geometry.dividerX-paneLeft, view.lineHeight, background)
-		}
-	} else {
-		fillFloat(body, geometry.leftPaneX, top, geometry.dividerX-geometry.leftPaneX, view.lineHeight, theme.FoldBackground)
-	}
-	if row.Right >= 0 {
-		if background := view.lineBackground(view.file.Diff.Lines[row.Right].Kind, checked); background != nil {
-			fillFloat(body, geometry.dividerX, top, paneRight-geometry.dividerX, view.lineHeight, background)
-		}
-	} else {
-		fillFloat(body, geometry.dividerX, top, paneRight-geometry.dividerX, view.lineHeight, theme.FoldBackground)
-	}
-	fillFloat(body, geometry.dividerX, top, math.Max(1, math.Round(view.scale)), view.lineHeight, theme.HeaderBackground)
-	view.drawGutter(body, geometry, index, row, top, checked)
-
-	if row.Line >= 0 {
-		line := view.file.Diff.Lines[row.Line]
-		view.drawText(body, strconv.Itoa(line.Old), geometry.oldNumberX, top, theme.LineNumber, text.AlignEnd)
-		view.drawMarker(body, line.Kind, geometry.markerX, top)
-		if view.covered(row.Line, review.SideOld) {
-			view.drawRangeBar(body, geometry.markerX, top)
-		}
-		view.drawScopeBars(body, geometry.codeX, top, row.Line, scopeOld)
-		view.drawCode(screen, geometry, false, geometry.dividerX, index, row.Line, top, faded)
-	}
-	if row.Right >= 0 {
-		line := view.file.Diff.Lines[row.Right]
-		view.drawText(body, strconv.Itoa(line.New), geometry.newNumberX, top, theme.LineNumber, text.AlignEnd)
-		view.drawMarker(body, line.Kind, geometry.rightMarkerX, top)
-		if view.covered(row.Right, review.SideNew) {
-			view.drawRangeBar(body, geometry.rightMarkerX, top)
-		}
-		view.drawScopeBars(body, geometry.rightCodeX, top, row.Right, scopeNew)
-		view.drawCode(screen, geometry, true, paneRight, index, row.Right, top, faded)
-	}
-}
-
-// drawCode draws a line's code in a pane, from its code's start to endX,
-// clipped there, with its marks: the jump, the hover, search matches and the
-// selection, each only in the pane it belongs to. Checked, or outside the
-// group in focus, its code fades.
-func (view *CodeView) drawCode(screen *ebiten.Image, geometry layout, right bool, endX float64, index int, lineIndex int, top float64, checked bool) {
-	theme := view.theme
-	codeX := geometry.paneCodeX(right)
-	clip := image.Rect(int(codeX), geometry.body.Min.Y, int(endX), geometry.body.Max.Y)
-	code := screen.SubImage(clip).(*ebiten.Image)
-	line := view.file.Diff.Lines[lineIndex]
-	mark := func(start int, end int, colour color.Color) float64 {
-		first := ColumnAtOffset(line.Text, start, view.tabWidth)
-		last := ColumnAtOffset(line.Text, end, view.tabWidth)
-		x := codeX + float64(first-view.scrollColumn)*view.characterWidth
-		fillFloat(code, x, top, float64(last-first)*view.characterWidth, view.lineHeight, colour)
-		return x
-	}
-
-	// Words that changed stand out from the line's own background, until
-	// the change is checked and the whole of it fades.
-	if !checked {
-		wordColour := theme.AddedWord
-		if line.Kind == diff.Removed {
-			wordColour = theme.RemovedWord
-		}
-		for _, word := range view.words[lineIndex] {
-			mark(word.Start, word.End, wordColour)
-		}
-	}
-	if view.jump.shows(lineIndex, right) {
-		if view.jump.start == view.jump.end {
-			// A place with no name to mark, as a call site: the line.
-			fillFloat(code, codeX, top, endX-codeX, view.lineHeight, faint(theme.Jump))
-		} else {
-			mark(view.jump.start, view.jump.end, theme.Jump)
-		}
-	}
-	if view.mouseToken.shows(lineIndex, right) {
-		mark(view.mouseToken.start, view.mouseToken.end, tokenTint(theme.Text))
-	}
-	if view.hover.shows(lineIndex, right) {
-		x := mark(view.hover.start, view.hover.end, theme.Hover)
-		first := ColumnAtOffset(line.Text, view.hover.start, view.tabWidth)
-		last := ColumnAtOffset(line.Text, view.hover.end, view.tabWidth)
-		thickness := math.Max(1, math.Round(view.scale))
-		fillFloat(code, x, top+view.lineHeight-thickness-math.Round(view.scale), float64(last-first)*view.characterWidth, thickness, theme.Accent)
-	}
-	for _, matchIndex := range view.matchesByLine[lineIndex] {
-		match := view.matches[matchIndex]
-		colour := theme.Match
-		if matchIndex == view.currentMatch {
-			colour = theme.MatchCurrent
-		}
-		mark(match.Start, match.End, colour)
-	}
-	if view.selection.Right == right {
-		if first, last, ok := view.selection.ColumnsOnRow(index, view.widths[lineIndex]); ok {
-			x := codeX + float64(first-view.scrollColumn)*view.characterWidth
-			fillFloat(code, x, top, float64(last-first)*view.characterWidth, view.lineHeight, theme.Selection)
-		}
-	}
-
-	// A theme may colour the text of the words that changed, to read on
-	// their highlight.
-	var words [][2]int
-	if _, _, _, alpha := theme.WordText.RGBA(); !checked && alpha > 0 {
-		for _, word := range view.words[lineIndex] {
-			words = append(words, [2]int{ColumnAtOffset(line.Text, word.Start, view.tabWidth), ColumnAtOffset(line.Text, word.End, view.tabWidth)})
-		}
-	}
-	lastColumn := view.scrollColumn + int((endX-codeX)/view.characterWidth) + 1
-	for _, segment := range view.segments[lineIndex] {
-		if segment.Column > lastColumn {
-			break
-		}
-		if segment.Column+len(segment.Text) < view.scrollColumn {
-			continue
-		}
-		colour := theme.Code(segment.Kind, segment.Base)
-		style := theme.CodeStyle(segment.Kind, segment.Base)
-		if checked {
-			colour = theme.Dimmed(colour)
-		}
-		for _, piece := range splitAtWords(segment, words) {
-			x := codeX + float64(piece.Column-view.scrollColumn)*view.characterWidth
-			pieceColour := colour
-			if piece.inWord {
-				pieceColour = theme.WordText
-			}
-			view.drawStyled(code, piece.Text, x, top, pieceColour, style)
-		}
-	}
-}
-
-// piece is part of a segment, inside a changed word or outside all.
-type piece struct {
-	Segment
-	inWord bool
-}
-
-// splitAtWords cuts a segment where it enters or leaves a changed word,
-// given as columns from first up to last. A segment holds no tabs, so a
-// character is a column.
-func splitAtWords(segment Segment, words [][2]int) []piece {
-	if len(words) == 0 {
-		return []piece{{Segment: segment}}
-	}
-	inWord := func(column int) bool {
-		for _, word := range words {
-			if column >= word[0] && column < word[1] {
-				return true
-			}
-		}
-		return false
-	}
-	var pieces []piece
-	runes := []rune(segment.Text)
-	start := 0
-	for index := 1; index <= len(runes); index++ {
-		if index < len(runes) && inWord(segment.Column+index) == inWord(segment.Column+start) {
-			continue
-		}
-		pieces = append(pieces, piece{
-			Segment: Segment{Column: segment.Column + start, Text: string(runes[start:index]), Kind: segment.Kind, Base: segment.Base},
-			inWord:  inWord(segment.Column + start),
-		})
-		start = index
-	}
-	return pieces
-}
-
-func (view *CodeView) drawCheckbox(destination *ebiten.Image, x float64, top float64, checked bool) {
-	size := math.Round(view.lineHeight * 0.7)
-	boxX := float32(x + (view.lineHeight-size)/2)
-	boxY := float32(top + (view.lineHeight-size)/2)
-	side := float32(size)
-	stroke := float32(math.Max(1, 1.5*view.scale))
-	if checked {
-		vector.FillRect(destination, boxX, boxY, side, side, view.theme.Accent, true)
-		vector.StrokeLine(destination, boxX+side*0.22, boxY+side*0.52, boxX+side*0.42, boxY+side*0.72, stroke*1.4, view.theme.CheckMark, true)
-		vector.StrokeLine(destination, boxX+side*0.42, boxY+side*0.72, boxX+side*0.78, boxY+side*0.3, stroke*1.4, view.theme.CheckMark, true)
-		return
-	}
-	vector.StrokeRect(destination, boxX, boxY, side, side, stroke, view.theme.Text, true)
-}
-
-func (view *CodeView) drawScrollbar(screen *ebiten.Image, geometry layout) {
-	track := geometry.scrollbar
-	fill(screen, track, view.theme.ScrollTrack)
-	if len(view.rows) == 0 {
-		return
-	}
-	height := float64(track.Dy())
-	rowCount := float64(len(view.rows))
-	trackX := float64(track.Min.X)
-	trackWidth := float64(track.Dx())
-
-	// One tick per change, so the reviewer sees where the work is and what is left.
-	for index, change := range view.file.Changes {
-		row := float64(view.changeRow[index])
-		top := float64(track.Min.Y) + row/rowCount*height
-		tickHeight := math.Max(3*view.scale, float64(change.Last-change.First+1)/rowCount*height)
-		colour := view.theme.AddedMarker
-		switch {
-		case view.file.Checked[index]:
-			colour = view.theme.TickChecked
-		case view.file.Fresh[index]:
-			colour = view.theme.Fresh
-		case change.Added == 0:
-			colour = view.theme.RemovedMarker
-		case change.Removed > 0:
-			colour = view.theme.ModifiedMarker
-		}
-		fillFloat(screen, trackX+2*view.scale, top, trackWidth-4*view.scale, tickHeight, colour)
-	}
-
-	thumbTop := float64(track.Min.Y) + view.scroll/rowCount*height
-	thumbHeight := math.Min(height, math.Max(12*view.scale, view.visibleRows()/rowCount*height))
-	fillFloat(screen, trackX, thumbTop, trackWidth, thumbHeight, view.theme.ScrollThumb)
 }
 
 func (view *CodeView) drawHeader(screen *ebiten.Image, geometry layout) {
@@ -1851,13 +1210,14 @@ func (view *CodeView) drawHeader(screen *ebiten.Image, geometry layout) {
 		progress = "read only"
 	}
 	if view.search != "" {
+		matches := len(view.code.Matches())
 		switch {
-		case len(view.matches) == 0:
+		case matches == 0:
 			progress = "no matches   " + progress
-		case view.currentMatch < 0:
-			progress = fmt.Sprintf("%d matches   ", len(view.matches)) + progress
+		case view.match == 0:
+			progress = fmt.Sprintf("%d matches   ", matches) + progress
 		default:
-			progress = fmt.Sprintf("match %d / %d   ", view.currentMatch+1, len(view.matches)) + progress
+			progress = fmt.Sprintf("match %d / %d   ", view.match, matches) + progress
 		}
 	}
 	if notes := view.file.NoteCount(); notes > 0 {
@@ -1902,11 +1262,11 @@ func (view *CodeView) drawHeader(screen *ebiten.Image, geometry layout) {
 // "split", or why this file shows unified when that is not plain to see.
 func (view *CodeView) layoutLabel() string {
 	switch {
-	case !view.split || view.InSource():
+	case !view.Split() || view.InSource():
 		return ""
-	case view.splitRows:
+	case view.code.SplitShown():
 		return "split"
-	case view.file.Diff.Status == diff.AddedFile || view.file.Diff.Status == diff.DeletedFile:
+	case view.file.Diff.Status == diff.AddedFile, view.file.Diff.Status == diff.DeletedFile, len(view.file.Changes) == 0:
 		return ""
 	}
 	return "too narrow to split"
@@ -1990,31 +1350,12 @@ func (view *CodeView) drawText(destination *ebiten.Image, value string, x float6
 	text.Draw(destination, value, view.face, options)
 }
 
-// drawStyled draws code in its style's face. Go Mono's faces share their
-// widths, so a style changes no column.
-func (view *CodeView) drawStyled(destination *ebiten.Image, value string, x float64, top float64, colour color.Color, style look.Style) {
-	options := &view.drawOptions
-	options.GeoM.Reset()
-	options.GeoM.Translate(math.Round(x), math.Round(top+view.textOffset))
-	options.ColorScale.Reset()
-	options.ColorScale.ScaleWithColor(colour)
-	options.PrimaryAlign = text.AlignStart
-	text.Draw(destination, value, view.styledFace(style), options)
-}
-
 func fill(destination *ebiten.Image, rect image.Rectangle, colour color.Color) {
 	vector.FillRect(destination, float32(rect.Min.X), float32(rect.Min.Y), float32(rect.Dx()), float32(rect.Dy()), colour, false)
 }
 
 func fillFloat(destination *ebiten.Image, x float64, y float64, width float64, height float64, colour color.Color) {
 	vector.FillRect(destination, float32(x), float32(y), float32(width), float32(height), colour, false)
-}
-
-// markedTint is the line last clicked: stronger than the mouse's.
-func markedTint(colour color.Color) color.Color {
-	value := color.NRGBAModel.Convert(colour).(color.NRGBA)
-	value.A = 0x22
-	return value
 }
 
 // mouseTint is the line under the mouse: a wash of the text's colour,
@@ -2030,13 +1371,5 @@ func mouseTint(colour color.Color) color.Color {
 func tokenTint(colour color.Color) color.Color {
 	value := color.NRGBAModel.Convert(colour).(color.NRGBA)
 	value.A = 0x1c
-	return value
-}
-
-// faint is a colour at half its opacity, to tint a whole line where a
-// word would take it whole.
-func faint(colour color.Color) color.Color {
-	value := color.NRGBAModel.Convert(colour).(color.NRGBA)
-	value.A /= 2
 	return value
 }

@@ -4,7 +4,8 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/wolfgarnet/codegrasp/diff"
+	"github.com/wolfgarnet/pixframe/diff"
+
 	"github.com/wolfgarnet/codegrasp/review"
 )
 

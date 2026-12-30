@@ -321,7 +321,7 @@ func TestBrowseBlame(t *testing.T) {
 	hash := blame.Lines[51].Hash
 	assert.Equal(t, strings.TrimSpace(gitOutput(t, repository, "rev-parse", "HEAD")), hash)
 	margin := blameMargin(blame)
-	assert.Contains(t, margin.Lines[51].Text, "Ada", "hash, day and author")
+	assert.Contains(t, margin.Lines[50].Text, "Ada", "hash, day and author")
 
 	application.hoverBlame(hash)
 	application.syncCommitBanner()

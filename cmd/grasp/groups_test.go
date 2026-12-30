@@ -14,10 +14,11 @@ import (
 	"github.com/stretchr/testify/require"
 	"golang.org/x/image/font/gofont/gomono"
 
+	"github.com/wolfgarnet/pixframe/diff"
+
 	"github.com/wolfgarnet/codegrasp/ask"
 	"github.com/wolfgarnet/codegrasp/codeview"
 	"github.com/wolfgarnet/codegrasp/config"
-	"github.com/wolfgarnet/codegrasp/diff"
 	"github.com/wolfgarnet/codegrasp/groups"
 	"github.com/wolfgarnet/codegrasp/review"
 	"github.com/wolfgarnet/codegrasp/session"
@@ -27,7 +28,7 @@ import (
 const groupsDiff = `diff --git a/a.go b/a.go
 --- a/a.go
 +++ b/a.go
-@@ -1,7 +1,7 @@
+@@ -1,6 +1,6 @@
  package a
 -var x = 1
 +var x = 2

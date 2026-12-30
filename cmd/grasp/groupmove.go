@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/wolfgarnet/pixframe/diff"
 	"github.com/wolfgarnet/pixframe/palette"
 
 	"github.com/wolfgarnet/codegrasp/groups"
@@ -45,7 +46,7 @@ func (app *app) startMoveToGroup(file *review.File, index int) {
 // changeLine is the line a change starts at in the new file, or the old
 // for one that only removes.
 func (app *app) changeLine(file *review.File, index int) int {
-	oldSide, newSide := file.Diff.Sides()
+	oldSide, newSide := file.Diff.Text(diff.Old), file.Diff.Text(diff.New)
 	first := file.Changes[index].First
 	for line := first; line <= file.Changes[index].Last; line++ {
 		if at := newSide.Index[line]; at >= 0 {

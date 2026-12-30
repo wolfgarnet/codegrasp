@@ -4,8 +4,9 @@ import (
 	"os/exec"
 	"strings"
 
+	"github.com/wolfgarnet/pixframe/diff"
+
 	"github.com/wolfgarnet/codegrasp/ask"
-	"github.com/wolfgarnet/codegrasp/diff"
 )
 
 // repositoryDocs are the repository's files, listed once per root, for

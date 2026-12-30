@@ -6,8 +6,9 @@ import (
 	"strings"
 	"time"
 
+	"github.com/wolfgarnet/pixframe/diff"
+
 	"github.com/wolfgarnet/codegrasp/codeview"
-	"github.com/wolfgarnet/codegrasp/diff"
 	"github.com/wolfgarnet/codegrasp/github"
 	"github.com/wolfgarnet/codegrasp/review"
 )
@@ -234,7 +235,7 @@ func placeStart(file *diff.File, thread github.Thread, line int) int {
 // for nearby by that text, nearest first, since the review may not be at
 // the head the line was numbered on.
 func placeLine(file *diff.File, side string, number int, text string) int {
-	oldSide, newSide := file.Sides()
+	oldSide, newSide := file.Text(diff.Old), file.Text(diff.New)
 	lines := newSide.Lines
 	if side == "LEFT" {
 		lines = oldSide.Lines

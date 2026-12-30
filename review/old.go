@@ -5,7 +5,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/wolfgarnet/codegrasp/diff"
+	"github.com/wolfgarnet/pixframe/diff"
 )
 
 // Location names a change's lines as path:first-last in the new file, or in

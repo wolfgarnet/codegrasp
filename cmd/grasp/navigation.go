@@ -13,10 +13,10 @@ import (
 	"github.com/ebitenui/ebitenui/widget"
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
 
+	"github.com/wolfgarnet/pixframe/diff"
 	"github.com/wolfgarnet/pixframe/widgets"
 
 	"github.com/wolfgarnet/codegrasp/codeview"
-	"github.com/wolfgarnet/codegrasp/diff"
 	"github.com/wolfgarnet/codegrasp/navigate"
 	"github.com/wolfgarnet/codegrasp/review"
 )
@@ -127,7 +127,7 @@ func (app *app) startIndexing(reviewed *review.Review) {
 		if file.Diff.Status == diff.DeletedFile || !strings.HasSuffix(file.Diff.NewPath, ".go") {
 			continue
 		}
-		_, newSide := file.Diff.Sides()
+		newSide := file.Diff.Text(diff.New)
 		overlay[filepath.Join(navigator.root, filepath.FromSlash(file.Diff.NewPath))] = []byte(newSide.Source)
 	}
 	ctx, cancel := context.WithCancel(context.Background())

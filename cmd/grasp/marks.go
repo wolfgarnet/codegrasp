@@ -8,6 +8,7 @@ import (
 
 	"github.com/ebitenui/ebitenui/widget"
 
+	"github.com/wolfgarnet/pixframe/diff"
 	"github.com/wolfgarnet/pixframe/markdown"
 	"github.com/wolfgarnet/pixframe/syntax/units"
 
@@ -68,7 +69,7 @@ func symbolFinder(file *review.File) review.SymbolFinder {
 	source, read := "", false
 	return func(name string) (int, int, bool) {
 		if !read {
-			_, newSide := file.Diff.Sides()
+			newSide := file.Diff.Text(diff.New)
 			source, read = newSide.Source, true
 		}
 		unit, ok := units.FindGoSymbol(source, name)
@@ -85,7 +86,7 @@ func (app *app) placeNotesOn(file *review.File) {
 // declaration they are in, and the commit browsed.
 func (app *app) anchorNote(file *review.File, note *review.RangeNote) {
 	if note.Side == review.SideNew && path.Ext(note.Path) == ".go" {
-		_, newSide := file.Diff.Sides()
+		newSide := file.Diff.Text(diff.New)
 		if name, ok := units.GoSymbol(newSide.Source, note.First-1); ok {
 			note.Symbol = name
 		}

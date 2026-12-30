@@ -12,13 +12,13 @@ import (
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
 
 	"github.com/wolfgarnet/pixframe"
+	"github.com/wolfgarnet/pixframe/diff"
 	"github.com/wolfgarnet/pixframe/markdown"
 	"github.com/wolfgarnet/pixframe/syntax/units"
 	"github.com/wolfgarnet/pixframe/widgets"
 
 	"github.com/wolfgarnet/codegrasp/ask"
 	"github.com/wolfgarnet/codegrasp/codeview"
-	"github.com/wolfgarnet/codegrasp/diff"
 	"github.com/wolfgarnet/codegrasp/export"
 	"github.com/wolfgarnet/codegrasp/groups"
 	"github.com/wolfgarnet/codegrasp/review"
@@ -675,7 +675,7 @@ func (app *app) unitName(file *review.File, change int) string {
 	if file.Diff.Binary || app.loader == nil {
 		return ""
 	}
-	oldSide, newSide := file.Diff.Sides()
+	oldSide, newSide := file.Diff.Text(diff.Old), file.Diff.Text(diff.New)
 	first := file.Changes[change].First
 	side := newSide
 	if file.Diff.Lines[first].Kind == diff.Removed && file.Changes[change].Added == 0 {

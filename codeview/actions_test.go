@@ -75,7 +75,7 @@ func TestActionsPossibleNow(t *testing.T) {
 	assert.False(t, shown["Find next"], "nothing searched yet")
 	assert.False(t, shown["Write a note on the selection"], "nothing selected")
 
-	view.current = -1
+	view.code.SetChange(-1)
 	view.OnSendReview = nil
 	view.SetSplit(true)
 	shown = names(view)
@@ -92,7 +92,7 @@ func TestActionsRun(t *testing.T) {
 		}
 	}
 	assert.True(t, view.file.Checked[0])
-	assert.Equal(t, 1, view.current)
+	assert.Equal(t, 1, view.Current())
 }
 
 func TestBrowsingActions(t *testing.T) {

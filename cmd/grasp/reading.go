@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/wolfgarnet/pixframe/diff"
 	"github.com/wolfgarnet/pixframe/syntax/units"
 
 	"github.com/wolfgarnet/codegrasp/ask"
@@ -135,7 +136,7 @@ func (app *app) readingSelection(target codeview.Target, unit unitAsk, hasUnit b
 // the unit's name.
 func unitSymbol(file *review.File, unit unitAsk) string {
 	if path.Ext(file.Diff.NewPath) == ".go" {
-		_, newSide := file.Diff.Sides()
+		newSide := file.Diff.Text(diff.New)
 		if name, ok := units.GoSymbol(newSide.Source, file.Diff.Lines[unit.first].New-1); ok {
 			return name
 		}

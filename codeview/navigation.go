@@ -1,9 +1,9 @@
 package codeview
 
 import (
-	"math"
+	"github.com/wolfgarnet/pixframe/code"
+	"github.com/wolfgarnet/pixframe/diff"
 
-	"github.com/wolfgarnet/codegrasp/diff"
 	"github.com/wolfgarnet/codegrasp/review"
 )
 
@@ -19,136 +19,50 @@ type Request struct {
 }
 
 // Place is where the view was, for going back to: a review file or a source
-// file, and the scroll position and change in focus.
+// file, and where in it.
 type Place struct {
 	fileIndex int
 	// review is the review fileIndex is in: browsing shows the changes of
 	// several commits, each its own review.
-	review       *review.Review
-	source       *review.File
-	scroll       float64
-	scrollColumn int
-	current      int
-	// mark is the identifier clicked to leave, marked again on return.
-	mark jumpMark
+	review *review.Review
+	source *review.File
+	at     code.Place
 }
 
-// jumpMark is the identifier navigation landed on, highlighted until the
-// next click or file: bytes [start, end) of line, in pane. An unchanged
-// line shows in both panes when split, so pane says which one to mark.
-type jumpMark struct {
-	line   int
-	start  int
-	end    int
-	active bool
-	pane   pane
-}
+// History is the back and forward stacks of navigation, as in a browser.
+type History = code.Trail[Place]
 
-// pane is where a mark shows when the view is split.
-type pane int
-
-const (
-	bothPanes pane = iota
-	leftPane
-	rightPane
-)
-
-// shows reports whether the mark is on line in the left or right pane.
-// Unified, both panes mean the one there is.
-func (mark jumpMark) shows(line int, right bool) bool {
-	if !mark.active || mark.line != line {
-		return false
-	}
-	switch mark.pane {
-	case leftPane:
-		return !right
-	case rightPane:
-		return right
-	}
-	return true
-}
-
-// requestAt is the navigation request for a screen point in the code of a
-// pane (right for the new file's, when split): the identifier's place in the
-// file as it is now. ok is false off the code, and on a removed line, which
-// is in no file on disk — the view says so.
-func (view *CodeView) requestAt(row int, column int, right bool, references bool) (Request, bool) {
-	request, ok := view.quietRequestAt(row, column, right, references)
-	if lineIndex := view.lineAt(row, right); !ok && lineIndex >= 0 && view.file.Diff.Lines[lineIndex].Kind == diff.Removed {
-		view.Notices.Notify("Removed lines are in no file now, so they cannot be navigated from")
-	}
-	return request, ok
-}
-
-// lineAt is the line a row shows in a pane, or -1 for none: off the rows, a
-// fold or note row, or an empty cell.
-func (view *CodeView) lineAt(row int, right bool) int {
-	if row < 0 || row >= len(view.rows) || view.rows[row].Kind != RowLine {
-		return -1
-	}
-	if right && view.splitRows {
-		return view.rows[row].Right
-	}
-	return view.rows[row].Line
-}
-
-// quietRequestAt is requestAt without the message, for hovering.
-func (view *CodeView) quietRequestAt(row int, column int, right bool, references bool) (Request, bool) {
-	lineIndex := view.lineAt(row, right)
-	if lineIndex < 0 {
+// requestOf is the navigation request for a name in the code: its place in
+// the file as it is now. ok is false for one on a removed line, which is in
+// no file on disk.
+func (view *CodeView) requestOf(name code.Name) (Request, bool) {
+	if view.file == nil || name.Side == diff.Old {
 		return Request{}, false
 	}
-	line := view.file.Diff.Lines[lineIndex]
-	if line.Kind == diff.Removed {
-		return Request{}, false
-	}
-	return Request{
-		Path:       view.file.Diff.NewPath,
-		Line:       line.New,
-		Column:     OffsetAtColumn(line.Text, column, view.tabWidth),
-		References: references,
-	}, true
+	return Request{Path: view.file.Diff.NewPath, Line: name.Line + 1, Column: name.Start, References: name.Shift}, true
 }
 
-// hoverMark is the identifier under the mouse while Ctrl is held, when a
-// click on it would navigate; query is the last place asked about, so the
-// host is asked again only when the mouse leaves it.
-type hoverMark struct {
-	jumpMark
-	query      Request
-	queryValid bool
-}
-
-// hoverAt underlines the identifier at a row and display column when a
-// click there would navigate, asking the host through OnHover only when
-// the place is new: moving within the marked identifier, or along a stretch
-// that names nothing, asks nothing.
-func (view *CodeView) hoverAt(row int, column int, right bool, references bool) {
-	request, ok := view.quietRequestAt(row, column, right, references)
+// hover asks the host whether a name can be navigated, and what of it.
+func (view *CodeView) hover(name code.Name) (int, int, bool) {
+	request, ok := view.requestOf(name)
 	if !ok || view.OnHover == nil {
-		view.clearHover()
-		return
+		return 0, 0, false
 	}
-	lineIndex := view.lineAt(row, right)
-	markPane := view.markPane(right)
-	hover := &view.hover
-	if hover.active && hover.line == lineIndex && hover.pane == markPane && hover.query.References == references &&
-		request.Column >= hover.start && request.Column < hover.end {
-		return
-	}
-	if hover.queryValid && hover.query == request {
-		hover.pane = markPane // the same place, seen from the other pane
-		return
-	}
-	hover.query, hover.queryValid = request, true
 	start, length, clickable := view.OnHover(request)
-	hover.jumpMark = jumpMark{line: lineIndex, start: start, end: start + length, active: clickable, pane: markPane}
+	return start, start + length, clickable
 }
 
-func (view *CodeView) clearHover() { view.hover = hoverMark{} }
-
-// Hovering reports whether an identifier is marked as clickable.
-func (view *CodeView) Hovering() bool { return view.hover.active }
+// navigate has the host go from a name pressed.
+func (view *CodeView) navigate(name code.Name) {
+	request, ok := view.requestOf(name)
+	if !ok {
+		view.Notices.Notify("Removed lines are in no file now, so they cannot be navigated from")
+		return
+	}
+	if view.OnNavigate != nil {
+		view.OnNavigate(request)
+	}
+}
 
 // InSource reports whether a file outside the diff is on show.
 func (view *CodeView) InSource() bool { return view.fileIndex < 0 && view.file != nil }
@@ -173,8 +87,9 @@ func (view *CodeView) ShowSourceTop(file *review.File, line int) {
 	if index < 0 {
 		return
 	}
-	view.scrollTarget = view.clampScroll(float64(view.rowOfLine(index)))
-	view.scroll = view.scrollTarget
+	state := view.stateAtTop()
+	state.Line = view.lineOf(index, diff.New)
+	view.code.SetState(state)
 }
 
 // TopLine is the new line number of the first line at the top of the
@@ -183,10 +98,13 @@ func (view *CodeView) TopLine() int {
 	if view.file == nil {
 		return 0
 	}
-	for index := max(0, int(view.scroll)); index < len(view.rows); index++ {
-		line := view.rows[index].AnyLine()
-		if line >= 0 && line < len(view.file.Diff.Lines) && view.file.Diff.Lines[line].Kind != diff.Removed {
-			return view.file.Diff.Lines[line].New
+	state, side := view.code.State(), diff.New
+	if state.Old {
+		side = diff.Old
+	}
+	for index := view.indexOf(side, state.Line); index >= 0 && index < len(view.file.Diff.Lines); index++ {
+		if line := view.file.Diff.Lines[index]; line.On(diff.New) {
+			return line.New
 		}
 	}
 	return 0
@@ -199,24 +117,17 @@ func (view *CodeView) returnToReview() {
 	}
 }
 
-// Place is where the view is now.
+// Place is where the view is now, with the name last pressed or gone to.
 func (view *CodeView) Place() Place {
-	place := Place{fileIndex: view.fileIndex, scroll: view.scrollTarget, scrollColumn: view.scrollColumn, current: view.current}
+	place := Place{fileIndex: view.fileIndex}
 	if view.file == nil {
 		return place
 	}
+	place.at = view.code.Place()
 	if view.InSource() {
 		place.source = view.file
 	} else {
 		place.review = view.review
-	}
-	// The identifier clicked: under the mouse for a Ctrl+click, else the
-	// one the last jump landed on, as when leaving from the references list.
-	switch {
-	case view.hover.active:
-		place.mark = view.hover.jumpMark
-	case view.jump.active:
-		place.mark = view.jump
 	}
 	return place
 }
@@ -242,16 +153,8 @@ func (view *CodeView) Restore(place Place) {
 		if view.OnFileShown != nil {
 			view.OnFileShown(index)
 		}
-		if place.current >= 0 && place.current < len(view.file.Changes) {
-			view.current = place.current
-		}
 	}
-	view.scrollTarget = view.clampScroll(place.scroll)
-	view.scroll = view.scrollTarget
-	view.scrollColumn = place.scrollColumn
-	if place.mark.active && place.mark.line < len(view.file.Diff.Lines) {
-		view.jump = place.mark
-	}
+	view.restore(place.at)
 }
 
 // SetHistory says whether there is somewhere to go back and forward to; the
@@ -284,9 +187,8 @@ func (view *CodeView) ShowReviewIndex(index int, lineIndex int) {
 	if lineIndex < 0 || lineIndex >= len(view.file.Diff.Lines) {
 		return
 	}
-	view.jump = jumpMark{line: lineIndex, active: true, pane: view.markPane(view.file.Diff.Lines[lineIndex].Kind != diff.Removed)}
-	view.revealAt(lineIndex, 0)
-	view.scroll = view.scrollTarget
+	side, line := view.sideOf(lineIndex)
+	view.code.Mark(code.Piece{Side: side, Line: line})
 }
 
 // ShowSourceLine shows a file outside the diff scrolled to line (1-based),
@@ -299,14 +201,9 @@ func (view *CodeView) ShowSourceLine(file *review.File, line int, column int, le
 }
 
 func (view *CodeView) revealNewLine(line int, column int, length int) {
-	index := LineOfNew(view.file.Diff.Lines, line)
-	if index < 0 {
-		return
+	if index := LineOfNew(view.file.Diff.Lines, line); index >= 0 {
+		view.code.Mark(code.Piece{Line: view.lineOf(index, diff.New), Start: column, End: column + length})
 	}
-	// Navigation lands in the file as it is now: the right pane, when split.
-	view.jump = jumpMark{line: index, start: column, end: column + length, active: true, pane: view.markPane(true)}
-	view.revealAt(index, column)
-	view.scroll = view.scrollTarget
 }
 
 // LineOfNew is the index of the line with new line number number, or -1.
@@ -318,69 +215,3 @@ func LineOfNew(lines []diff.Line, number int) int {
 	}
 	return -1
 }
-
-// revealAt brings a line into view, opening the fold that hides it, and
-// scrolls sideways to the byte offset start when it is off screen.
-func (view *CodeView) revealAt(line int, start int) {
-	row := view.rowOfLine(line)
-	if view.rows[row].Kind == RowFold {
-		view.file.Expanded[view.rows[row].Line] = true
-		view.rebuildRows()
-		row = view.rowOfLine(line)
-	}
-	visible := view.visibleRows()
-	if float64(row) < view.scrollTarget+2 || float64(row) > view.scrollTarget+visible-3 {
-		view.scrollTarget = view.clampScroll(float64(row) - math.Floor(visible/3))
-	}
-	text := view.file.Diff.Lines[line].Text
-	column := ColumnAtOffset(text, start, view.tabWidth)
-	geometry := view.layout()
-	columns := int((geometry.codeEnd - geometry.codeX) / view.characterWidth)
-	if column < view.scrollColumn || column > view.scrollColumn+columns-5 {
-		view.scrollColumn = max(0, column-10)
-	}
-}
-
-// History is the back and forward stacks of navigation, as in a browser:
-// a jump pushes where it left, going back keeps where it came from for
-// going forward, and a new jump drops that forward path.
-type History struct {
-	back    []Place
-	forward []Place
-}
-
-// Push remembers a place left by a jump.
-func (history *History) Push(place Place) {
-	history.back = append(history.back, place)
-	history.forward = nil
-}
-
-// Back is the place to go back to from current, which is kept for going
-// forward; ok is false when there is none.
-func (history *History) Back(current Place) (Place, bool) {
-	return move(&history.back, &history.forward, current)
-}
-
-// Forward is the place to go forward to from current, which is kept for
-// going back; ok is false when there is none.
-func (history *History) Forward(current Place) (Place, bool) {
-	return move(&history.forward, &history.back, current)
-}
-
-func move(from *[]Place, to *[]Place, current Place) (Place, bool) {
-	if len(*from) == 0 {
-		return Place{}, false
-	}
-	place := (*from)[len(*from)-1]
-	*from = (*from)[:len(*from)-1]
-	*to = append(*to, current)
-	return place, true
-}
-
-// Ways reports whether there is somewhere to go back and forward to.
-func (history *History) Ways() (bool, bool) {
-	return len(history.back) > 0, len(history.forward) > 0
-}
-
-// Clear forgets both ways, as after a reload.
-func (history *History) Clear() { history.back, history.forward = nil, nil }

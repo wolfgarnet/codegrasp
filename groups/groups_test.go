@@ -9,7 +9,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/wolfgarnet/codegrasp/diff"
+	"github.com/wolfgarnet/pixframe/diff"
+
 	"github.com/wolfgarnet/codegrasp/review"
 )
 
@@ -18,7 +19,7 @@ import (
 const sample = `diff --git a/a.go b/a.go
 --- a/a.go
 +++ b/a.go
-@@ -1,7 +1,7 @@
+@@ -1,6 +1,6 @@
  package a
 -var x = 1
 +var x = 2

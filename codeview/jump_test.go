@@ -2,73 +2,102 @@ package codeview
 
 import (
 	"image"
-	"image/color"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/wolfgarnet/codegrasp/diff"
+	"github.com/wolfgarnet/pixframe/code"
+	"github.com/wolfgarnet/pixframe/diff"
+	"github.com/wolfgarnet/pixframe/notice"
+
 	"github.com/wolfgarnet/codegrasp/review"
 )
 
-// numberLines gives every line of the view's files the line numbers git
-// would: new numbers on all but removed lines, old on all but added.
-func numberLines(view *CodeView) {
-	for _, file := range view.review.Files {
-		oldNumber, newNumber := 0, 0
-		for index := range file.Diff.Lines {
-			line := &file.Diff.Lines[index]
-			if line.Kind != diff.Added {
-				oldNumber++
-				line.Old = oldNumber
-			}
-			if line.Kind != diff.Removed {
-				newNumber++
-				line.New = newNumber
-			}
-		}
-	}
+func TestAskingToNavigate(t *testing.T) {
+	view := wideView(t, "-+.")
+	view.file.Diff.Lines[1].Text = "\tcall(x)"
+	view.Refresh()
+	view.OnHover = func(Request) (int, int, bool) { return 1, 4, true }
+	var asked []Request
+	view.OnNavigate = func(request Request) { asked = append(asked, request) }
+
+	require.True(t, view.code.Follow(pointOnLine(t, view, 1), true))
+	assert.Equal(t, []Request{{Path: "x.txt", Line: 1, Column: 1, References: true}}, asked, "the new line number, and bytes past the tab")
+	assert.Empty(t, view.Notices.Notice())
+
+	require.True(t, view.code.Follow(pointOnLine(t, view, 0), false))
+	assert.Len(t, asked, 1, "a removed line is in no file on disk")
+	assert.NotEmpty(t, view.Notices.Notice(), "and the view says so")
 }
 
-func TestRequestAt(t *testing.T) {
-	view := newTestView(t, "-+.")
-	numberLines(view)
-	view.file.Diff.Lines[1].Text = "\tcall(x)"
+func TestAskingToNavigateFromEachPane(t *testing.T) {
+	view := wideView(t, ".-+.")
+	view.SetSplit(true)
+	require.True(t, view.code.SplitShown())
+	var asked []int
+	view.OnNavigate = func(request Request) { asked = append(asked, request.Line) }
 
-	request, ok := view.requestAt(view.rowOfLine(1), 5, false, true)
-	require.True(t, ok)
-	assert.Equal(t, Request{Path: "x.txt", Line: 1, Column: 2, References: true}, request,
-		"the new line number, and the display column made a byte offset past the tab")
+	view.code.Follow(pointOnLine(t, view, 2), false)
+	assert.Equal(t, []int{2}, asked, "the right pane is the file as it is now")
+	view.code.Follow(pointOnLine(t, view, 1), false)
+	assert.Len(t, asked, 1, "the left one shows the removed line")
+	assert.NotEmpty(t, view.Notices.Notice())
 
-	_, ok = view.requestAt(view.rowOfLine(0), 0, false, false)
-	assert.False(t, ok, "a removed line is in no file on disk")
-	assert.NotEmpty(t, view.Notices.Notice(), "and the view says so")
+	view.Notices = &notice.Board{}
+	view.code.Follow(pointOnSide(t, view, diff.Old, 0), false)
+	assert.Equal(t, []int{2, 1}, asked, "an unchanged line navigates from the left pane too")
+	assert.Empty(t, view.Notices.Notice())
+}
 
-	_, ok = view.requestAt(-1, 0, false, false)
-	assert.False(t, ok)
+func TestHoveringAsksTheHost(t *testing.T) {
+	view := wideView(t, "+-")
+	view.file.Diff.Lines[0].Text = "foo(bar)"
+	view.Refresh()
+	var asked []Request
+	view.OnHover = func(request Request) (int, int, bool) {
+		asked = append(asked, request)
+		return 0, 3, request.Column < 3
+	}
+	assert.True(t, view.code.Hover(pointOnLine(t, view, 0), true, false))
+	assert.False(t, view.code.Hover(pointOnLine(t, view, 1), true, false), "a removed line leads nowhere")
+	assert.Equal(t, []Request{{Path: "x.txt", Line: 1}}, asked, "and isn't asked about")
+	assert.Empty(t, view.Notices.Notice(), "hovering never shows the removed-line message")
+	view.OnHover = nil
+	assert.False(t, view.code.Hover(pointOnLine(t, view, 0), true, true))
 }
 
 func TestShowReviewLineOpensTheFoldAndMarks(t *testing.T) {
 	view := newTestView(t, "+....................", "+")
 	view.SetLocation(image.Rect(0, 0, 800, 400))
-	numberLines(view)
 	view.ShowFile(1)
 
 	view.ShowReviewLine(0, 16, 0, 1)
 
 	assert.Equal(t, 0, view.FileIndex())
-	row := view.rowOfLine(15)
-	assert.Equal(t, RowLine, view.rows[row].Kind, "the fold holding the line is opened")
-	assert.Equal(t, jumpMark{line: 15, start: 0, end: 1, active: true}, view.jump)
-	assert.LessOrEqual(t, view.scroll, float64(row))
-	assert.Greater(t, view.scroll+view.visibleRows(), float64(row), "the line is in view")
+	_, shown := view.code.Where(diff.New, 15)
+	assert.True(t, shown, "the fold holding the line is opened, and the line in view")
+	mark, ok := view.code.Marked()
+	assert.True(t, ok)
+	assert.Equal(t, code.Piece{Line: 15, End: 1}, mark)
+	assert.NotEmpty(t, view.review.Files[0].Expanded, "the file keeps the fold open")
+}
+
+func TestShowReviewIndex(t *testing.T) {
+	view := wideView(t, "+", ".-+")
+	view.ShowReviewIndex(1, 1)
+	assert.Equal(t, 1, view.FileIndex())
+	mark, ok := view.code.Marked()
+	assert.True(t, ok)
+	assert.Equal(t, code.Piece{Side: diff.Old, Line: 1}, mark, "a removed line, whole")
+	view.ShowReviewIndex(1, 9)
+	assert.Equal(t, 1, view.FileIndex(), "no such line: the file alone")
 }
 
 func TestSourceFileAndBack(t *testing.T) {
 	view := newTestView(t, "+.+", "+")
 	view.SetLocation(image.Rect(0, 0, 800, 400))
-	view.focusChange(1, true)
+	view.code.GoToChange(1)
 	before := view.Place()
 
 	source := review.Source("lib/other.go", "package lib\n\nfunc Other() {}\n")
@@ -77,18 +106,19 @@ func TestSourceFileAndBack(t *testing.T) {
 
 	assert.True(t, view.InSource())
 	assert.Equal(t, -1, view.FileIndex())
-	assert.Len(t, view.rows, 3, "nothing folded")
-	assert.Equal(t, jumpMark{line: 2, start: 5, end: 10, active: true}, view.jump)
+	assert.False(t, view.code.Folded())
+	mark, _ := view.code.Marked()
+	assert.Equal(t, code.Piece{Line: 2, Start: 5, End: 10}, mark)
 
 	view.Restore(before)
 	assert.False(t, view.InSource())
 	assert.Equal(t, 0, view.FileIndex())
-	assert.Equal(t, 1, view.current, "the change in focus comes back")
+	assert.Equal(t, 1, view.Current(), "the change in focus comes back")
 
 	view.ShowSource(source)
 	view.step(1, false)
 	assert.False(t, view.InSource(), "a review key returns to the review")
-	assert.Equal(t, position{1, 0}, position{view.FileIndex(), view.current},
+	assert.Equal(t, position{1, 0}, position{view.FileIndex(), view.Current()},
 		"and acts from where the reviewer left it: the change after change 1")
 }
 
@@ -103,104 +133,33 @@ func TestRestoreClampsAFileGoneAfterReload(t *testing.T) {
 	assert.Equal(t, 0, view.FileIndex())
 }
 
-func TestHoverAsksOncePerPlace(t *testing.T) {
-	view := newTestView(t, "+-")
-	numberLines(view)
-	view.file.Diff.Lines[0].Text = "foo(bar)"
-	asked := 0
-	// The fake host: "foo" (bytes 0-3) is clickable, "bar" only for references.
-	view.OnHover = func(request Request) (int, int, bool) {
-		asked++
-		switch {
-		case request.Column < 3:
-			return 0, 3, true
-		case request.Column >= 4 && request.Column < 7:
-			return 4, 3, request.References
-		}
-		return 0, 0, false
-	}
-	row := view.rowOfLine(0)
-
-	view.hoverAt(row, 1, false, false)
-	assert.True(t, view.Hovering())
-	assert.Equal(t, jumpMark{line: 0, start: 0, end: 3, active: true}, view.hover.jumpMark)
-	view.hoverAt(row, 2, false, false)
-	assert.Equal(t, 1, asked, "moving within the marked name asks nothing")
-
-	view.hoverAt(row, 5, false, false)
-	assert.False(t, view.Hovering(), "bar has no definition")
-	view.hoverAt(row, 5, false, false)
-	assert.Equal(t, 2, asked, "the same place is not asked twice")
-
-	view.hoverAt(row, 5, false, true)
-	assert.True(t, view.Hovering(), "with Shift, references make bar clickable")
-	assert.Equal(t, 3, asked)
-
-	view.hoverAt(view.rowOfLine(1), 0, false, false)
-	assert.False(t, view.Hovering(), "a removed line marks nothing")
-	assert.Equal(t, 3, asked, "and asks nothing")
-	assert.Empty(t, view.Notices.Notice(), "hovering never shows the removed-line message")
-}
-
 func TestPlaceRemembersTheClickedIdentifier(t *testing.T) {
-	view := newTestView(t, "..+..", "+")
-	view.SetLocation(image.Rect(0, 0, 800, 400))
-	numberLines(view)
-	view.hover = hoverMark{jumpMark: jumpMark{line: 2, start: 1, end: 4, active: true}}
-
-	place := view.Place()
+	view := wideView(t, "..+..", "+")
+	view.OnHover = func(request Request) (int, int, bool) { return request.Column, 1, true }
+	var place Place
+	view.OnNavigate = func(Request) { place = view.Place() }
+	view.code.Follow(pointOnLine(t, view, 2), false)
 
 	view.ShowReviewLine(1, 1, 0, 1)
-	view.clearHover()
 	view.Restore(place)
-	assert.Equal(t, jumpMark{line: 2, start: 1, end: 4, active: true}, view.jump, "marked again on return")
+	mark, ok := view.code.Marked()
+	assert.True(t, ok)
+	assert.Equal(t, code.Piece{Line: 2, End: 1}, mark, "marked again on return")
 }
 
-func TestHistory(t *testing.T) {
-	// Places told apart by the change in focus.
-	at := func(change int) Place { return Place{current: change} }
-	var history History
-
-	_, ok := history.Back(at(0))
-	assert.False(t, ok, "nothing to go back to")
-
-	history.Push(at(1)) // jumped 1 → 2
-	history.Push(at(2)) // jumped 2 → 3
-	assert.Equal(t, [2]bool{true, false}, ways(&history))
-
-	place, ok := history.Back(at(3))
-	require.True(t, ok)
-	assert.Equal(t, 2, place.current)
-	assert.Equal(t, [2]bool{true, true}, ways(&history), "back keeps where it came from")
-
-	place, _ = history.Back(at(2))
-	assert.Equal(t, 1, place.current)
-	assert.Equal(t, [2]bool{false, true}, ways(&history))
-
-	place, ok = history.Forward(at(1))
-	require.True(t, ok)
-	assert.Equal(t, 2, place.current)
-	place, _ = history.Forward(at(2))
-	assert.Equal(t, 3, place.current, "forward retraces the way back")
-	assert.Equal(t, [2]bool{true, false}, ways(&history))
-
-	history.Back(at(3))
-	history.Push(at(2)) // a new jump from 2
-	assert.Equal(t, [2]bool{true, false}, ways(&history), "a new jump drops the forward path")
-
-	history.Clear()
-	assert.Equal(t, [2]bool{false, false}, ways(&history))
-}
-
-func ways(history *History) [2]bool {
-	back, forward := history.Ways()
-	return [2]bool{back, forward}
-}
-
-func TestFaint(t *testing.T) {
-	assert.Equal(t, color.NRGBA{R: 10, G: 20, B: 30, A: 0x40}, faint(color.NRGBA{R: 10, G: 20, B: 30, A: 0x80}))
-}
-
-func TestMouseTint(t *testing.T) {
-	assert.Equal(t, color.NRGBA{R: 200, G: 210, B: 220, A: 0x14}, mouseTint(color.NRGBA{R: 200, G: 210, B: 220, A: 0xff}), "the text's colour, washed out")
+func TestFoldsStayWithTheirFile(t *testing.T) {
+	view := newTestView(t, "+....................", "+....................")
+	view.SetLocation(image.Rect(0, 0, 800, 400))
+	place := view.Place()
+	view.ToggleAllFolds()
+	require.False(t, view.code.Folded())
+	view.ShowFile(1)
+	assert.True(t, view.code.Folded(), "another file's are its own")
+	view.ShowFile(0)
+	assert.False(t, view.code.Folded(), "opened before")
+	view.Restore(place)
+	assert.False(t, view.code.Folded(), "going back closes none")
+	view.ToggleAllFolds()
+	assert.True(t, view.code.Folded())
+	assert.Empty(t, view.file.Expanded)
 }

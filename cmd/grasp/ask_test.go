@@ -18,10 +18,11 @@ import (
 
 	"github.com/wolfgarnet/pixframe"
 
+	"github.com/wolfgarnet/pixframe/diff"
+
 	"github.com/wolfgarnet/codegrasp/ask"
 	"github.com/wolfgarnet/codegrasp/codeview"
 	"github.com/wolfgarnet/codegrasp/config"
-	"github.com/wolfgarnet/codegrasp/diff"
 	"github.com/wolfgarnet/codegrasp/review"
 	"github.com/wolfgarnet/codegrasp/session"
 	"github.com/wolfgarnet/codegrasp/themes"

@@ -12,6 +12,7 @@ import (
 	"github.com/ebitenui/ebitenui/image"
 	"github.com/ebitenui/ebitenui/widget"
 
+	"github.com/wolfgarnet/pixframe/diff"
 	"github.com/wolfgarnet/pixframe/markdown"
 	"github.com/wolfgarnet/pixframe/syntax/units"
 	"github.com/wolfgarnet/pixframe/widgets"
@@ -118,7 +119,7 @@ func lineSymbol(file *review.File, index int) string {
 	if path.Ext(file.Diff.NewPath) != ".go" {
 		return ""
 	}
-	_, newSide := file.Diff.Sides()
+	newSide := file.Diff.Text(diff.New)
 	name, _ := units.GoSymbol(newSide.Source, file.Diff.Lines[index].New-1)
 	return name
 }

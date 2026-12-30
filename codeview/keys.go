@@ -95,7 +95,7 @@ func (view *CodeView) Keys() {
 // handleBrowseKeys are the keys while browsing: moving, finding, going
 // back and forward, copying. What reviews (checks, notes, steps between
 // changes and files) is off.
-func (view *CodeView) handleBrowseKeys(shift bool, page float64) {
+func (view *CodeView) handleBrowseKeys(shift bool, page int) {
 	alt := ebiten.IsKeyPressed(ebiten.KeyAlt)
 	switch {
 	case typed('/') && view.OnFind != nil:
@@ -120,21 +120,21 @@ func (view *CodeView) handleBrowseKeys(shift bool, page float64) {
 			view.copy()
 		}
 	case repeating(ebiten.KeyJ), repeating(ebiten.KeyArrowDown):
-		view.scrollTarget += 2
+		view.code.Scroll(2, 0)
 	case repeating(ebiten.KeyK), repeating(ebiten.KeyArrowUp):
-		view.scrollTarget -= 2
+		view.code.Scroll(-2, 0)
 	case repeating(ebiten.KeyPageDown):
-		view.scrollTarget += page
+		view.code.Scroll(page, 0)
 	case repeating(ebiten.KeyPageUp):
-		view.scrollTarget -= page
+		view.code.Scroll(-page, 0)
 	case inpututil.IsKeyJustPressed(ebiten.KeyHome):
 		view.ScrollToTop()
 	case inpututil.IsKeyJustPressed(ebiten.KeyEnd):
 		view.ScrollToEnd()
 	case repeating(ebiten.KeyH), repeating(ebiten.KeyArrowLeft):
-		view.scrollColumn -= 4
+		view.code.Scroll(0, -4)
 	case repeating(ebiten.KeyL), repeating(ebiten.KeyArrowRight):
-		view.scrollColumn += 4
+		view.code.Scroll(0, 4)
 	case typed('A') && view.OnActivity != nil:
 		view.OnActivity()
 	case typed('L') && view.OnHistory != nil:

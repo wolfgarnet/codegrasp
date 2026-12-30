@@ -8,46 +8,43 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/wolfgarnet/pixframe/diff"
+
 	"github.com/wolfgarnet/codegrasp/review"
 )
 
 func TestMargin(t *testing.T) {
-	view := newTestView(t, "+")
-	view.SetLocation(image.Rect(0, 0, 800, 400))
+	view := wideView(t, "+")
 	source := review.Source("a.go", strings.Repeat("line\n", 10))
 	view.ShowSource(source)
-	before := view.layout().codeX
+	before := pointOnLine(t, view, 6).X
 
-	margin := &Margin{Width: 20, Lines: map[int]MarginLine{}}
-	for number := 1; number <= 10; number++ {
-		key := map[bool]string{true: "old", false: "new"}[number <= 4]
-		margin.Lines[number] = MarginLine{Text: key + " commit", Key: key}
+	margin := &Margin{Width: 20}
+	for line := range 10 {
+		key := map[bool]string{true: "old", false: "new"}[line < 4]
+		margin.Lines = append(margin.Lines, MarginLine{Text: key + " commit", Key: key})
 	}
 	view.SetMargin(source, margin)
-	geometry := view.layout()
-	assert.Greater(t, geometry.codeX, before+19*view.characterWidth, "the code moves right of the margin")
+	assert.Greater(t, pointOnLine(t, view, 6).X, before, "the code moves right of the margin")
 	assert.Same(t, source, view.MarginFile())
 
 	var hovered []string
 	var clicked []int
 	view.OnMarginHover = func(key string) { hovered = append(hovered, key) }
-	view.OnMarginClick = func(key string, line int) { clicked = append(clicked, line) }
-	row := func(index int) image.Point {
-		return image.Pt(int(geometry.marginX)+5, geometry.body.Min.Y+int((float64(index)+0.5)*view.lineHeight))
-	}
-	view.handleMarginMouse(row(1), geometry, false)
-	view.handleMarginMouse(row(2), geometry, false)
-	view.handleMarginMouse(row(6), geometry, false)
-	assert.Equal(t, []string{"old", "new"}, hovered, "told once per run")
-	view.handleMarginMouse(image.Pt(int(geometry.codeX)+5, row(6).Y), geometry, false)
-	assert.Equal(t, "", hovered[len(hovered)-1], "and told when the mouse leaves")
-	hovered = nil
-	require.True(t, view.handleMarginMouse(row(6), geometry, true), "a click on the margin is its own")
+	view.OnMarginClick = func(_ string, line int) { clicked = append(clicked, line) }
+	row, ok := view.code.Where(diff.New, 6)
+	require.True(t, ok)
+	beside := row.Min.Add(image.Pt(15, 3))
+	view.code.Hover(beside, false, false)
+	view.code.Press(beside, false)
 	assert.Equal(t, []string{"new"}, hovered)
 	assert.Equal(t, []int{7}, clicked, "with the line's number")
-	assert.False(t, view.handleMarginMouse(image.Pt(int(geometry.codeX)+5, row(6).Y), geometry, true), "a click on the code is not")
 
-	view.ShowSource(review.Source("b.go", "other\n"))
-	assert.False(t, view.marginShown(), "another file: no margin")
-	assert.InDelta(t, before, view.layout().codeX, 0.01)
+	view.ShowSource(review.Source("b.go", strings.Repeat("line\n", 10)))
+	assert.Equal(t, before, pointOnLine(t, view, 6).X, "another file: no margin")
+	view.ShowSource(source)
+	assert.Greater(t, pointOnLine(t, view, 6).X, before, "beside its own again")
+	view.SetMargin(nil, nil)
+	assert.Nil(t, view.MarginFile())
+	assert.Equal(t, before, pointOnLine(t, view, 6).X)
 }

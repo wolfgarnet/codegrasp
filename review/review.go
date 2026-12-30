@@ -10,9 +10,8 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/wolfgarnet/pixframe/diff"
 	"github.com/wolfgarnet/pixframe/syntax"
-
-	"github.com/wolfgarnet/codegrasp/diff"
 )
 
 // Change is a maximal run of added and removed lines: the unit that is
@@ -398,7 +397,7 @@ func again(id string, count int) string {
 // guess picks the language from the file's name and content: the new side's,
 // or the old side's for a deleted file.
 func guess(file *diff.File) syntax.Language {
-	oldSide, newSide := file.Sides()
+	oldSide, newSide := file.Text(diff.Old), file.Text(diff.New)
 	source := newSide.Source
 	if file.Status == diff.DeletedFile {
 		source = oldSide.Source
@@ -409,7 +408,7 @@ func guess(file *diff.File) syntax.Language {
 // Colour colours the file as language, or leaves it plain when a side is
 // over maxBytes. Colours that wouldn't change aren't made again.
 func (reviewed *File) Colour(language syntax.Language, maxBytes int) {
-	oldSide, newSide := reviewed.Diff.Sides()
+	oldSide, newSide := reviewed.Diff.Text(diff.Old), reviewed.Diff.Text(diff.New)
 	if max(len(oldSide.Source), len(newSide.Source)) > maxBytes {
 		language = syntax.None
 	}
@@ -429,7 +428,7 @@ func (reviewed *File) Highlight(language syntax.Language) {
 		return
 	}
 	file := reviewed.Diff
-	oldSide, newSide := file.Sides()
+	oldSide, newSide := file.Text(diff.Old), file.Text(diff.New)
 	oldSpans := syntax.Highlight(oldSide.Source, language)
 	newSpans := syntax.Highlight(newSide.Source, language)
 

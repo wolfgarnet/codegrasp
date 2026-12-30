@@ -5,11 +5,11 @@ import (
 	"hash/fnv"
 	"strings"
 
+	"github.com/wolfgarnet/pixframe/diff"
 	"github.com/wolfgarnet/pixframe/syntax/units"
 
 	"github.com/wolfgarnet/codegrasp/ask"
 	"github.com/wolfgarnet/codegrasp/codeview"
-	"github.com/wolfgarnet/codegrasp/diff"
 	"github.com/wolfgarnet/codegrasp/navigate"
 	"github.com/wolfgarnet/codegrasp/review"
 	"github.com/wolfgarnet/codegrasp/scope"
@@ -274,7 +274,7 @@ func (app *app) declarationFile(location navigate.Location) (*review.File, int, 
 		if file.Diff.Status == diff.DeletedFile || file.Diff.NewPath != location.Path {
 			continue
 		}
-		_, newSide := file.Diff.Sides()
+		newSide := file.Diff.Text(diff.New)
 		if location.Line < 1 || location.Line > len(newSide.Lines) {
 			break
 		}
@@ -330,7 +330,7 @@ func (app *app) unitTarget(target codeview.Target) (unitAsk, bool) {
 	if file == nil || file.Diff.Binary || target.Line < 0 || target.Line >= len(file.Diff.Lines) {
 		return unitAsk{}, false
 	}
-	oldSide, newSide := file.Diff.Sides()
+	oldSide, newSide := file.Diff.Text(diff.Old), file.Diff.Text(diff.New)
 	side := newSide
 	if file.Diff.Lines[target.Line].Kind == diff.Removed {
 		side = oldSide

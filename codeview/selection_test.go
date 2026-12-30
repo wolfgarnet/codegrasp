@@ -4,88 +4,64 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
-	"github.com/wolfgarnet/codegrasp/diff"
+	"github.com/wolfgarnet/pixframe/diff"
 )
 
-func TestOffsetAtColumn(t *testing.T) {
-	testCases := []struct {
-		name   string
-		text   string
-		column int
-		want   int
-	}{
-		{name: "start", text: "abc", column: 0, want: 0},
-		{name: "middle", text: "abc", column: 2, want: 2},
-		{name: "past the end", text: "abc", column: 9, want: 3},
-		{name: "after a tab", text: "\tx", column: 4, want: 1},
-		{name: "inside a tab lands after it", text: "\tx", column: 2, want: 1},
-		{name: "multibyte runes", text: "æøå", column: 2, want: 4},
-	}
-	for _, testCase := range testCases {
-		t.Run(testCase.name, func(t *testing.T) {
-			assert.Equal(t, testCase.want, OffsetAtColumn(testCase.text, testCase.column, 4))
-		})
-	}
+func TestSelectedLines(t *testing.T) {
+	view := wideView(t, ".-+..")
+
+	selectText(view, 0, 0, 1, 1)
+	first, last, old, ok := view.SelectedLines()
+	require.True(t, ok)
+	assert.Equal(t, []int{0, 2}, []int{first, last})
+	assert.False(t, old, "begun on a line of both: the new side")
+	assert.Equal(t, ".\n+", view.SelectedText())
+
+	selectText(view, 1, 0, 2, 0)
+	first, last, _, ok = view.SelectedLines()
+	require.True(t, ok)
+	assert.Equal(t, []int{2, 2}, []int{first, last}, "ending at a line's start leaves it out")
+
+	selectLines(view, diff.Old, 1, 2)
+	first, last, old, ok = view.SelectedLines()
+	require.True(t, ok)
+	assert.Equal(t, []int{1, 3}, []int{first, last})
+	assert.True(t, old, "begun on a removed line: the old side")
+
+	view.ClearSelection()
+	_, _, _, ok = view.SelectedLines()
+	assert.False(t, ok)
 }
 
-func TestSelectedText(t *testing.T) {
-	lines := []diff.Line{
-		{Kind: diff.Context, Text: "func a() {"},
-		{Kind: diff.Removed, Text: "\treturn 1"},
-		{Kind: diff.Added, Text: "\treturn 2"},
-		{Kind: diff.Context, Text: "}"},
-	}
-	rows := []Row{
-		{Kind: RowLine, Line: 0},
-		{Kind: RowLine, Line: 1},
-		{Kind: RowNote, Line: 2, Note: "a note"},
-		{Kind: RowLine, Line: 2},
-		{Kind: RowFold, Line: 3, FoldEnd: 3},
-	}
-	testCases := []struct {
-		name      string
-		selection Selection
-		want      string
-	}{
-		{name: "empty", selection: Selection{}, want: ""},
-		{name: "within a line", selection: Selection{Anchor: Position{0, 5}, Head: Position{0, 6}}, want: "a"},
-		{
-			name:      "across lines, tabs kept, note rows skipped",
-			selection: Selection{Anchor: Position{0, 9}, Head: Position{3, 8}},
-			want:      "{\n\treturn 1\n\tretu",
-		},
-		{name: "dragged backwards", selection: Selection{Anchor: Position{1, 11}, Head: Position{1, 4}}, want: "return "},
-		{name: "fold rows add nothing", selection: Selection{Anchor: Position{3, 0}, Head: Position{4, 3}}, want: "\treturn 2"},
-	}
-	for _, testCase := range testCases {
-		t.Run(testCase.name, func(t *testing.T) {
-			assert.Equal(t, testCase.want, SelectedText(rows, lines, testCase.selection, 4))
-		})
-	}
+func TestShiftPressSelectsFromTheMarkedLine(t *testing.T) {
+	view := wideView(t, ".+.+.")
+	assert.False(t, view.HasMarkedLine())
+	view.code.Press(pointOnLine(t, view, 1), false)
+	assert.True(t, view.HasMarkedLine())
+	assert.False(t, view.HasSelection(), "a press alone selects nothing")
+	assert.Empty(t, view.SelectedText())
+
+	view.code.Press(pointOnLine(t, view, 3), true)
+	assert.Equal(t, "+\n.\n+", view.SelectedText(), "whole lines")
+	view.code.Press(pointOnLine(t, view, 0), true)
+	assert.Equal(t, ".\n+", view.SelectedText(), "from the same line again")
 }
 
-func TestColumnsOnRow(t *testing.T) {
-	selection := Selection{Anchor: Position{3, 6}, Head: Position{1, 2}}
-	testCases := []struct {
-		row       int
-		wantFirst int
-		wantLast  int
-		wantOK    bool
-	}{
-		{row: 0, wantOK: false},
-		{row: 1, wantFirst: 2, wantLast: 11, wantOK: true},
-		{row: 2, wantFirst: 0, wantLast: 11, wantOK: true},
-		{row: 3, wantFirst: 0, wantLast: 6, wantOK: true},
-		{row: 4, wantOK: false},
-	}
-	for _, testCase := range testCases {
-		first, last, ok := selection.ColumnsOnRow(testCase.row, 10)
-		assert.Equal(t, testCase.wantOK, ok, "row %d", testCase.row)
-		if testCase.wantOK {
-			assert.Equal(t, []int{testCase.wantFirst, testCase.wantLast}, []int{first, last}, "row %d", testCase.row)
-		}
-	}
+func TestMarkedLineBelongsToItsFile(t *testing.T) {
+	view := wideView(t, ".+.", "+.")
+	view.code.Press(pointOnLine(t, view, 1), false)
+	view.ShowFile(1)
+	assert.False(t, view.HasMarkedLine(), "another file's line")
+	view.ShowFile(0)
+	assert.True(t, view.HasMarkedLine())
+	assert.Equal(t, 2, view.FocusLine())
+	view.ClearMarkedLine()
+	assert.False(t, view.HasMarkedLine())
+	view.ShowFile(1)
+	view.ShowFile(0)
+	assert.False(t, view.HasMarkedLine())
 }
 
 func TestChangeText(t *testing.T) {

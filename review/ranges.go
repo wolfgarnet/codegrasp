@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/wolfgarnet/codegrasp/diff"
+	"github.com/wolfgarnet/pixframe/diff"
 )
 
 // Sides a range note can be on.
@@ -84,7 +84,7 @@ func NewRangeNoteID() string {
 // where removed lines are left out, or with old the old side, where added
 // lines are. ok is false when no line of the range is on that side.
 func RangeNoteOn(file *diff.File, first int, last int, old bool) (RangeNote, bool) {
-	oldSide, newSide := file.Sides()
+	oldSide, newSide := file.Text(diff.Old), file.Text(diff.New)
 	side, name, path := newSide, SideNew, file.NewPath
 	if old {
 		side, name, path = oldSide, SideOld, file.OldPath
@@ -156,7 +156,7 @@ func (file *File) PlaceRangeNotesBy(notes []RangeNote, find SymbolFinder) {
 // side, -1 and -1 when find doesn't find it.
 func (file *File) symbolLines(name string, find SymbolFinder) (int, int, bool) {
 	first, last, ok := find(name)
-	_, newSide := file.Diff.Sides()
+	newSide := file.Diff.Text(diff.New)
 	if !ok || first < 1 || last < first || last > len(newSide.Lines) {
 		return -1, -1, false
 	}
@@ -169,7 +169,7 @@ func (file *File) symbolLines(name string, find SymbolFinder) (int, int, bool) {
 // gives diff line indexes, or -1 and -1. The note's path isn't checked.
 func (file *File) Locate(note RangeNote) (int, int) {
 	lines := file.Diff
-	oldSide, newSide := lines.Sides()
+	oldSide, newSide := lines.Text(diff.Old), lines.Text(diff.New)
 	side := newSide
 	if note.Side == SideOld {
 		side = oldSide

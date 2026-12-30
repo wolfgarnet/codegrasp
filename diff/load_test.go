@@ -8,6 +8,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/wolfgarnet/pixframe/diff"
 )
 
 func git(t *testing.T, directory string, arguments ...string) {
@@ -38,8 +40,8 @@ func TestLoadIgnoresTextconv(t *testing.T) {
 	files, err := Load(repository, []string{"HEAD"})
 	require.NoError(t, err)
 	require.Len(t, files, 1)
-	assert.Equal(t, []Line{
-		{Kind: Context, Old: 1, New: 1, Text: "one"},
-		{Kind: Added, New: 2, Text: "two"},
+	assert.Equal(t, []diff.Line{
+		{Kind: diff.Context, Old: 1, New: 1, Text: "one"},
+		{Kind: diff.Added, New: 2, Text: "two"},
 	}, files[0].Lines)
 }

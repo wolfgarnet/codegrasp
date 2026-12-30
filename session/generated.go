@@ -8,7 +8,8 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/wolfgarnet/codegrasp/diff"
+	"github.com/wolfgarnet/pixframe/diff"
+
 	"github.com/wolfgarnet/codegrasp/review"
 	"github.com/wolfgarnet/codegrasp/scope"
 )
@@ -110,7 +111,7 @@ func GeneratedByName(directory string, paths []string, patterns []string) map[st
 // of the new file or, for a deleted one, the old. It gives the generator's
 // name when the marker has one, "generated" when not, "" with no marker.
 func markerGenerator(file *diff.File) string {
-	oldSide, newSide := file.Sides()
+	oldSide, newSide := file.Text(diff.Old), file.Text(diff.New)
 	source := newSide.Source
 	if file.Status == diff.DeletedFile {
 		source = oldSide.Source

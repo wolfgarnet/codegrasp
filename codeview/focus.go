@@ -1,6 +1,6 @@
 package codeview
 
-import "github.com/wolfgarnet/codegrasp/diff"
+import "github.com/wolfgarnet/pixframe/diff"
 
 // Graph is a kind of graph asked for by its key.
 type Graph int
@@ -21,13 +21,20 @@ func (view *CodeView) FocusLine() int {
 		return 0
 	}
 	lines := view.file.Diff.Lines
-	candidates := []int{view.lineAt(view.mouseRow, view.marked.right), -1, view.lineAt(view.markedRow(), view.marked.right)}
-	if view.jump.active {
-		candidates[1] = view.jump.line
+	var candidates []int
+	add := func(side diff.Side, line int, ok bool) {
+		if ok {
+			candidates = append(candidates, view.indexOf(side, line))
+		}
 	}
-	for _, line := range candidates {
-		if line >= 0 && line < len(lines) && lines[line].Kind != diff.Removed {
-			return lines[line].New
+	add(view.code.LineOn(view.mouse))
+	piece, marked := view.code.Marked()
+	add(piece.Side, piece.Line, marked)
+	side, line, _, picked := view.code.PickedOn()
+	add(side, line, picked)
+	for _, index := range candidates {
+		if index >= 0 && lines[index].On(diff.New) {
+			return lines[index].New
 		}
 	}
 	return view.TopLine()

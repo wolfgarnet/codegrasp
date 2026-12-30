@@ -117,14 +117,18 @@ func blameMargin(blame browse.Blame) *codeview.Margin {
 	if len(times) > 1 {
 		middle = times[len(times)/2]
 	}
-	margin := &codeview.Margin{Lines: map[int]codeview.MarginLine{}, Width: blameWidth}
+	last := 0
+	for number := range blame.Lines {
+		last = max(last, number)
+	}
+	margin := &codeview.Margin{Lines: make([]codeview.MarginLine, last), Width: blameWidth}
 	for number, line := range blame.Lines {
 		if line.Hash == browse.NotCommitted {
-			margin.Lines[number] = codeview.MarginLine{Text: "not committed", Key: line.Hash}
+			margin.Lines[number-1] = codeview.MarginLine{Text: "not committed", Key: line.Hash}
 			continue
 		}
 		commit := blame.Commits[line.Hash]
-		margin.Lines[number] = codeview.MarginLine{
+		margin.Lines[number-1] = codeview.MarginLine{
 			Text: commit.Short + " " + commit.When.Format("2006-01-02") + " " + commit.Author,
 			Key:  line.Hash,
 			Dim:  commit.When.Before(middle),

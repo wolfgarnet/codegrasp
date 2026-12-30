@@ -8,6 +8,8 @@ import (
 	"github.com/hajimehoshi/ebiten/v2/inpututil"
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
 
+	"github.com/wolfgarnet/pixframe/code"
+
 	"github.com/wolfgarnet/codegrasp/review"
 )
 
@@ -28,10 +30,6 @@ type Target struct {
 	Line int
 	// Change is the change at that line, or -1.
 	Change int
-	// Right says the line is in the right pane of the split layout; Column
-	// is the 0-based column in that line's code.
-	Right  bool
-	Column int
 	// Selection is the selected text, when the menu was opened inside it.
 	Selection string
 	// Identifier is the place under the mouse as navigation asks for it,
@@ -96,17 +94,6 @@ func (view *CodeView) SetChecked(change int, checked bool) {
 	}
 }
 
-// CopyChange copies a change of the file on show as Markdown.
-func (view *CodeView) CopyChange(change int) {
-	if view.file == nil || change < 0 || change >= len(view.file.Changes) {
-		return
-	}
-	current := view.current
-	view.current = change
-	view.copyChangeMarkdown()
-	view.current = current
-}
-
 // openMenu asks the app for the entries for a target and opens them at a
 // point. A change right-clicked comes into focus, as a click would bring it.
 func (view *CodeView) openMenu(target Target, at image.Point, pressed bool) {
@@ -114,7 +101,7 @@ func (view *CodeView) openMenu(target Target, at image.Point, pressed bool) {
 		return
 	}
 	if target.Change >= 0 {
-		view.current = target.Change
+		view.code.SetChange(target.Change)
 	}
 	items := view.OnContextMenu(target)
 	if len(items) == 0 {
@@ -124,78 +111,56 @@ func (view *CodeView) openMenu(target Target, at image.Point, pressed bool) {
 	view.menu.selected = view.menu.next(-1, 1)
 }
 
-// targetAt is what is under a screen point in the code.
-func (view *CodeView) targetAt(point image.Point) (Target, bool) {
-	geometry := view.layout()
-	if view.file == nil || !point.In(geometry.body) {
-		return Target{}, false
+// targetOf is what a menu opened at a spot of the code is about.
+func (view *CodeView) targetOf(spot code.Spot) Target {
+	target := Target{File: view.file, Line: view.indexOf(spot.Side, spot.Line), Change: view.changeOf(spot)}
+	if view.HasSelection() {
+		target.Selection = spot.Selected
 	}
-	row := view.rowAt(point.Y)
-	if row < 0 {
-		return Target{}, false
+	if spot.Named {
+		target.Identifier, target.HasIdentifier = view.requestOf(spot.Name)
 	}
-	right, _ := geometry.codeAt(point.X)
-	target := Target{File: view.file, Line: view.lineAt(row, right), Change: view.rows[row].Change, Right: right}
-	target.Column = view.scrollColumn + int(math.Floor((float64(point.X)-geometry.paneCodeX(right))/view.characterWidth))
-	if !view.selection.Empty() && view.selection.Right == right && contains(view.selection, Position{Row: row, Column: target.Column}) {
-		target.Selection = view.SelectedText()
+	switch kind, index := noteOf(spot.Note); kind {
+	case rangeNote:
+		target.RangeNote, target.HasRangeNote = index, true
+	case oldNote:
+		target.OldNote, target.HasOldNote = index, true
+	case "":
+		target.Annotation = spot.Note
 	}
-	target.Identifier, target.HasIdentifier = view.quietRequestAt(row, target.Column, right, false)
-	if view.rows[row].Kind == RowAnnotation {
-		target.Annotation = view.annotations[view.file][view.rows[row].Annotation].Key
-	}
-	if view.rows[row].Kind == RowRangeNote {
-		target.RangeNote, target.HasRangeNote = view.rows[row].RangeNote, true
-	}
-	if view.rows[row].Kind == RowOldNote {
-		target.OldNote, target.HasOldNote = view.rows[row].OldNote, true
-	}
-	return target, true
-}
-
-// contains says whether a position is inside a selection.
-func contains(selection Selection, position Position) bool {
-	start, end := selection.Ordered()
-	return !position.before(start) && position.before(end)
+	return target
 }
 
 func abs(value int) int { return max(value, -value) }
 
-// handleMenuOpening opens the menu on a right-click in the code, and on
-// Shift+F10 or the menu key for the change in focus. A right-click works
-// while a text input has the keys: the app takes them back for the menu,
-// or gives no entries when it shouldn't open.
-func (view *CodeView) handleMenuOpening() {
-	if view.file == nil {
-		return
-	}
-	if inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonRight) {
-		cursor := image.Pt(ebiten.CursorPosition())
-		if target, ok := view.targetAt(cursor); ok {
-			if target.Selection == "" {
-				view.ClearSelection()
-			}
-			view.openMenu(target, cursor, true)
-		}
-		return
-	}
+// handleMenuKey opens the menu on Shift+F10 or the menu key for the change in
+// focus. On a right press the code tells of what is there.
+func (view *CodeView) handleMenuKey() {
 	if view.Suspended {
 		return
 	}
 	shift := ebiten.IsKeyPressed(ebiten.KeyShift)
 	if inpututil.IsKeyJustPressed(ebiten.KeyContextMenu) || (shift && inpututil.IsKeyJustPressed(ebiten.KeyF10)) {
-		if view.current < 0 {
-			view.Notices.Notify("Put a change in focus (n) for its menu")
-			return
-		}
-		row := view.changeRow[view.current]
-		geometry := view.layout()
-		y := geometry.body.Min.Y + int((float64(row)-view.scroll+1)*view.lineHeight)
-		y = max(geometry.body.Min.Y, min(y, geometry.body.Max.Y-1))
-		x := int(geometry.paneCodeX(false)) + int(4*view.characterWidth)
-		line := view.file.Changes[view.current].First
-		view.openMenu(Target{File: view.file, Line: line, Change: view.current, Column: -1}, image.Pt(x, y), false)
+		view.openMenuOnChange()
 	}
+}
+
+// openMenuOnChange opens the menu under the first line of the change in
+// focus, or at the top when that is out of sight.
+func (view *CodeView) openMenuOnChange() {
+	current := view.Current()
+	if current < 0 {
+		view.Notices.Notify("Put a change in focus (n) for its menu")
+		return
+	}
+	first := view.file.Changes[current].First
+	body := view.layout().body
+	at := body.Min
+	if row, shown := view.code.Where(view.sideOf(first)); shown {
+		at = image.Pt(row.Min.X, min(row.Max.Y, body.Max.Y-1))
+	}
+	at.X += int(16 * view.characterWidth)
+	view.openMenu(Target{File: view.file, Line: first, Change: current}, at, false)
 }
 
 // handleMenu gives the open menu the mouse and keys. It reports whether the

@@ -11,9 +11,10 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/wolfgarnet/pixframe/diff"
+
 	"github.com/wolfgarnet/codegrasp/codeview"
 	"github.com/wolfgarnet/codegrasp/config"
-	"github.com/wolfgarnet/codegrasp/diff"
 	"github.com/wolfgarnet/codegrasp/github"
 	"github.com/wolfgarnet/codegrasp/navigate"
 	"github.com/wolfgarnet/codegrasp/review"

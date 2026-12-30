@@ -12,10 +12,10 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/wolfgarnet/pixframe/diff"
 	"github.com/wolfgarnet/pixframe/syntax"
 	"github.com/wolfgarnet/pixframe/syntax/units"
 
-	"github.com/wolfgarnet/codegrasp/diff"
 	"github.com/wolfgarnet/codegrasp/review"
 )
 
@@ -118,7 +118,7 @@ func Apply(file *review.File, settings Settings) {
 	if file.Diff.Binary {
 		return
 	}
-	oldSide, newSide := file.Diff.Sides()
+	oldSide, newSide := file.Diff.Text(diff.Old), file.Diff.Text(diff.New)
 	kind := Detect(file.Diff, newSide, oldSide, settings.FileTypes)
 	file.Colour(Language(file.Diff, newSide, oldSide, settings.FileTypes), settings.ColourMaxBytes)
 	if len(file.Changes) == 0 {
@@ -131,7 +131,7 @@ func Apply(file *review.File, settings Settings) {
 		complete := true
 		found := false
 		for _, side := range []struct {
-			side   diff.Side
+			side   diff.Text
 			finder *units.Finder
 		}{{oldSide, oldFinder}, {newSide, newFinder}} {
 			first, last, ok := linesOnSide(side.side, change)
@@ -159,7 +159,7 @@ func Apply(file *review.File, settings Settings) {
 }
 
 // linesOnSide is the range of the change's lines that the side has.
-func linesOnSide(side diff.Side, change review.Change) (int, int, bool) {
+func linesOnSide(side diff.Text, change review.Change) (int, int, bool) {
 	first, last := -1, -1
 	for index := change.First; index <= change.Last; index++ {
 		if line := side.Index[index]; line >= 0 {
@@ -175,7 +175,7 @@ func linesOnSide(side diff.Side, change review.Change) (int, int, bool) {
 // Detect picks the kind for a file: a matching FileTypes pattern first, then
 // Go and JSON by extension, brackets for a TypeScript, JavaScript or CSS
 // name, JSON by content, then indentation.
-func Detect(file *diff.File, newSide diff.Side, oldSide diff.Side, fileTypes map[string]Kind) Kind {
+func Detect(file *diff.File, newSide diff.Text, oldSide diff.Text, fileTypes map[string]Kind) Kind {
 	name := file.Path()
 	if kind, ok := matchFileType(name, fileTypes); ok {
 		return folding(kind, name)
@@ -199,7 +199,7 @@ func Detect(file *diff.File, newSide diff.Side, oldSide diff.Side, fileTypes map
 // Language picks the colours for a file: the language a matching FileTypes
 // pattern names, else the one its name and content suggest. A pattern
 // naming indentation or lines says nothing about colours.
-func Language(file *diff.File, newSide diff.Side, oldSide diff.Side, fileTypes map[string]Kind) syntax.Language {
+func Language(file *diff.File, newSide diff.Text, oldSide diff.Text, fileTypes map[string]Kind) syntax.Language {
 	if kind, ok := matchFileType(file.Path(), fileTypes); ok && kind != Indentation && kind != Lines {
 		if language, found := syntax.Lookup(string(kind)); found {
 			return language
@@ -210,7 +210,7 @@ func Language(file *diff.File, newSide diff.Side, oldSide diff.Side, fileTypes m
 
 // sourceOf is the side a file is known by: the new one, or the old one of a
 // deleted file.
-func sourceOf(file *diff.File, newSide diff.Side, oldSide diff.Side) string {
+func sourceOf(file *diff.File, newSide diff.Text, oldSide diff.Text) string {
 	if file.Status == diff.DeletedFile {
 		return oldSide.Source
 	}

@@ -13,8 +13,8 @@ func (view *CodeView) Actions() []pixframe.Action {
 		}
 	}
 	hasFile := view.file != nil
-	inFocus := hasFile && view.current >= 0
-	selected := hasFile && !view.selection.Empty()
+	inFocus := hasFile && view.Current() >= 0
+	selected := hasFile && view.HasSelection()
 	if view.Browsing {
 		return view.browseActions(hasFile, selected)
 	}
@@ -29,8 +29,8 @@ func (view *CodeView) Actions() []pixframe.Action {
 	add(hasFile, "Previous file", "[", func() { view.StepFile(-1) })
 	add(hasFile, "Open or close all folds", "e", view.ToggleAllFolds)
 	add(hasFile, "Open or close all threads and messages", "t", view.ToggleAllAnnotations)
-	add(hasFile && !view.split, "Show side by side", "s", func() { view.SetSplit(true) })
-	add(hasFile && view.split, "Show unified", "s", func() { view.SetSplit(false) })
+	add(hasFile && !view.Split(), "Show side by side", "s", func() { view.SetSplit(true) })
+	add(hasFile && view.Split(), "Show unified", "s", func() { view.SetSplit(false) })
 	add(hasFile, "Go to the top of the file", "home", view.ScrollToTop)
 	add(hasFile, "Go to the end of the file", "end", view.ScrollToEnd)
 	add(hasFile && view.OnFind != nil, "Find in this file", "/", view.OnFind)
@@ -43,8 +43,8 @@ func (view *CodeView) Actions() []pixframe.Action {
 	add(inFocus && !selected && view.OnCopy != nil, "Copy the change", "ctrl+c", view.copy)
 	add(inFocus && view.OnCopy != nil, "Copy the change as Markdown", "ctrl+shift+c", view.copyChangeMarkdown)
 	add(selected && view.OnNoteSelection != nil, "Write a note on the selection", "c", view.OnNoteSelection)
-	add(inFocus && view.OnEditNote != nil, "Write a note on the change", "c", func() { view.OnEditNote(view.file, view.current) })
-	add(inFocus && view.OnAsk != nil, "Ask AI about the change", "a", func() { view.OnAsk(view.file, view.current, view.SelectedText()) })
+	add(inFocus && view.OnEditNote != nil, "Write a note on the change", "c", func() { view.OnEditNote(view.file, view.Current()) })
+	add(inFocus && view.OnAsk != nil, "Ask AI about the change", "a", func() { view.OnAsk(view.file, view.Current(), view.SelectedText()) })
 	add(view.OnExport != nil, "Export notes as Markdown", "E", view.OnExport)
 	add(view.OnMarkdown != nil, "Show a Markdown file rendered, or its code", "m", view.OnMarkdown)
 	add(view.OnGroups != nil, "Show changes by group or by file", "g", func() { view.OnGroups(false) })
@@ -112,8 +112,8 @@ func (view *CodeView) StepUnreviewed() { view.step(1, true) }
 
 // ReviewAndNext checks the change in focus and goes to the next unchecked.
 func (view *CodeView) ReviewAndNext() {
-	if view.current >= 0 {
-		view.setChecked(view.current, true)
+	if view.Current() >= 0 {
+		view.setChecked(view.Current(), true)
 		view.step(1, true)
 	}
 }
@@ -122,12 +122,12 @@ func (view *CodeView) ReviewAndNext() {
 func (view *CodeView) StepFile(direction int) { view.stepFile(direction) }
 
 // ToggleAllFolds opens every fold, or closes them all when none is closed.
-func (view *CodeView) ToggleAllFolds() { view.toggleAllFolds() }
+func (view *CodeView) ToggleAllFolds() { view.code.OpenFolds(view.code.Folded()) }
 
-// ToggleAllAnnotations opens or closes every thread and message in the file.
-func (view *CodeView) ToggleAllAnnotations() { view.toggleAllAnnotations() }
+// farDown is more rows than any file has.
+const farDown = 1 << 30
 
 // ScrollToTop and ScrollToEnd scroll to the file's first or last row.
-func (view *CodeView) ScrollToTop() { view.scrollTarget = 0 }
+func (view *CodeView) ScrollToTop() { view.code.Scroll(-farDown, 0) }
 
-func (view *CodeView) ScrollToEnd() { view.scrollTarget = float64(len(view.rows)) }
+func (view *CodeView) ScrollToEnd() { view.code.Scroll(farDown, 0) }

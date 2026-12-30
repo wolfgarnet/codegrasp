@@ -263,7 +263,7 @@ input, in the repository: its edits are then yours to review.
 **Anything, by name.** Tap `Shift` twice to open a box over the code that
 finds actions by name, each with its key, so you needn't remember them, and
 files and text. Type a few letters of a name in order (`nxf` finds "Next
-file", `rowsgo` finds `codeview/rows.go`); ↑ ↓ pick, `Enter` runs, `Escape`
+file", `menugo` finds `codeview/menu.go`); ↑ ↓ pick, `Enter` runs, `Escape`
 closes. `:40` goes to line 40 of the file on show, `rows.go:40` to a line of a file
 named by its path or the end of it. It opens with what you typed last time,
 selected: `Enter` runs that

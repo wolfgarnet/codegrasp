@@ -19,8 +19,9 @@ Use `GOWORK=off`: a local `go.work` may point at a sibling `../ebitenui`.
 
 ```
 cmd/grasp/  the app: window, file list, panels, wiring
-codeview/      the code view widget: rows, folds, keys, mouse, drawing
-diff/          runs and parses git diff
+codeview/      the review over pixframe's code view: checks, groups, notes and
+               threads, header, footer, keys, context menu
+diff/          runs git diff; pixframe's diff reads it and has its types
 review/        changes, checks and notes per file
 scope/         what stays visible around a change: file types and settings over
                pixframe's syntax/units
@@ -69,8 +70,9 @@ docs/          living specs
   range notes, threads, the header and footer, the review's keys.
 - Something missing in the component is added in pixframe, not worked around
   here.
-- `codeview/` still holds its own copy until it is moved over: see pixframe's
-  `docs/code-view/spec.md`. Add nothing general to it meanwhile.
+- `codeview.CodeView` is that layer: it has a `code.View` and gives it what
+  to show. A line there is told by its side and number, here by its place in
+  the diff: `sideOf` and `indexOf` go between them.
 
 ## Conventions
 

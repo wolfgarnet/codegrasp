@@ -7,10 +7,10 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/wolfgarnet/pixframe/diff"
 	"github.com/wolfgarnet/pixframe/syntax"
 	"github.com/wolfgarnet/pixframe/syntax/units"
 
-	"github.com/wolfgarnet/codegrasp/diff"
 	"github.com/wolfgarnet/codegrasp/review"
 )
 
@@ -295,7 +295,7 @@ func TestDetect(t *testing.T) {
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
 			file := fileOf(testCase.path, " "+testCase.source)
-			oldSide, newSide := file.Sides()
+			oldSide, newSide := file.Text(diff.Old), file.Text(diff.New)
 			assert.Equal(t, testCase.want, Detect(file, newSide, oldSide, testCase.fileTypes))
 		})
 	}
@@ -389,7 +389,7 @@ func TestDetectLanguages(t *testing.T) {
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
 			file := fileOf(testCase.path, " x")
-			oldSide, newSide := file.Sides()
+			oldSide, newSide := file.Text(diff.Old), file.Text(diff.New)
 			assert.Equal(t, testCase.want, Detect(file, newSide, oldSide, testCase.fileTypes))
 		})
 	}

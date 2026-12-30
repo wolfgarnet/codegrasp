@@ -11,7 +11,8 @@ import (
 	"github.com/stretchr/testify/require"
 	"golang.org/x/image/font/gofont/gomono"
 
-	"github.com/wolfgarnet/codegrasp/diff"
+	"github.com/wolfgarnet/pixframe/diff"
+
 	"github.com/wolfgarnet/codegrasp/export"
 	"github.com/wolfgarnet/codegrasp/review"
 )
@@ -69,7 +70,7 @@ func TestStep(t *testing.T) {
 
 			view.step(testCase.direction, testCase.unchecked)
 
-			assert.Equal(t, testCase.want, position{view.FileIndex(), view.current})
+			assert.Equal(t, testCase.want, position{view.FileIndex(), view.Current()})
 		})
 	}
 }
@@ -144,7 +145,7 @@ func TestSetReviewKeepsThePlace(t *testing.T) {
 			assert.Equal(t, testCase.wantPath, view.file.Diff.Path())
 			assert.Equal(t, []int{view.FileIndex()}, shown, "the host's list is told where the view is")
 			if testCase.wantChange >= 0 {
-				assert.Equal(t, testCase.wantChange, view.current)
+				assert.Equal(t, testCase.wantChange, view.Current())
 			}
 		})
 	}
@@ -162,7 +163,8 @@ func TestChangeAt(t *testing.T) {
 	view.SetLocation(image.Rect(0, 0, 800, 600))
 	view.Refresh()
 	body := view.layout().body
-	rowY := func(row int) int { return body.Min.Y + int(float64(row)*view.lineHeight+view.lineHeight/2) }
+	first, _ := view.code.Where(diff.New, 0)
+	rowY := func(row int) int { return first.Min.Y + first.Dy()/2 + row*first.Dy() }
 
 	testCases := []struct {
 		name       string
@@ -193,25 +195,25 @@ func TestCopy(t *testing.T) {
 	var copied, described string
 	view.OnCopy = func(text string, description string) { copied, described = text, description }
 
-	view.current = 1
+	view.code.SetChange(1)
 	view.copy()
 	assert.Equal(t, "-", copied, "nothing selected: the change in focus")
 	assert.Equal(t, "change (1 line)", described)
 
-	view.selection = Selection{Anchor: Position{0, 0}, Head: Position{2, 1}}
+	selectText(view, 0, 0, 2, 1)
 	view.copy()
 	assert.Equal(t, "+\n.\n.", copied)
 	assert.Equal(t, "selection (3 lines)", described)
 
 	view.Refresh()
-	assert.True(t, view.selection.Empty(), "rebuilding the rows clears the selection")
+	assert.False(t, view.HasSelection(), "shown anew, nothing is selected")
 }
 
 func TestCopyChangeMarkdown(t *testing.T) {
 	view := newTestView(t, "+..-")
 	var copied, described string
 	view.OnCopy = func(text string, description string) { copied, described = text, description }
-	view.current = 0
+	view.code.SetChange(0)
 	view.file.Notes[0] = "why?"
 
 	view.copyChangeMarkdown()
@@ -244,7 +246,7 @@ func TestToggleCurrent(t *testing.T) {
 			view.goTo(testCase.start.file, testCase.start.change)
 			view.ToggleCurrent()
 			assert.Equal(t, testCase.wantChecked, view.review.Files[testCase.start.file].Checked[testCase.start.change])
-			assert.Equal(t, testCase.want, position{view.fileIndex, view.current})
+			assert.Equal(t, testCase.want, position{view.fileIndex, view.Current()})
 		})
 	}
 }

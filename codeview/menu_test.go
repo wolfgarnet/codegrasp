@@ -6,6 +6,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/wolfgarnet/pixframe/diff"
 )
 
 func TestMenuNextSkipsSeparators(t *testing.T) {
@@ -26,30 +28,54 @@ func TestMenuNextSkipsSeparators(t *testing.T) {
 	}
 }
 
-// pointOnLine is a screen point over a diff line's code.
-func pointOnLine(view *CodeView, line int) image.Point {
-	geometry := view.layout()
-	row := view.rowOfLine(line)
-	y := geometry.body.Min.Y + int((float64(row)-view.scroll+0.5)*view.lineHeight)
-	return image.Pt(int(geometry.paneCodeX(false))+2, y)
-}
+func TestTargetOf(t *testing.T) {
+	view := wideView(t, "..+..")
 
-func TestTargetAt(t *testing.T) {
-	view := newTestView(t, "..+..")
-	view.SetLocation(image.Rect(0, 0, 800, 600))
-	view.scroll, view.scrollTarget = 0, 0 // focused before it had a size
-
-	target, ok := view.targetAt(pointOnLine(view, 2))
-	require.True(t, ok)
+	target := targetAt(view, pointOnLine(t, view, 2))
 	assert.Equal(t, 2, target.Line)
 	assert.Equal(t, 0, target.Change, "the added line is change 0")
+	assert.True(t, target.HasIdentifier)
+	assert.Empty(t, target.Selection)
 
-	target, ok = view.targetAt(pointOnLine(view, 0))
-	require.True(t, ok)
+	target = targetAt(view, pointOnLine(t, view, 0))
 	assert.Equal(t, -1, target.Change, "an unchanged line is no change")
 
-	_, ok = view.targetAt(image.Pt(5, 599))
-	assert.False(t, ok, "outside the code")
+	selectLines(view, diff.New, 1, 3)
+	assert.Equal(t, ".\n+\n.", targetAt(view, pointOnLine(t, view, 2)).Selection)
+	assert.Empty(t, targetAt(view, pointOnLine(t, view, 0)).Selection, "outside it")
+}
+
+func TestRightPressOpensTheMenu(t *testing.T) {
+	view := wideView(t, "..+..")
+	var asked Target
+	view.OnContextMenu = func(target Target) []MenuItem {
+		asked = target
+		return []MenuItem{{Label: "Explain"}}
+	}
+	view.code.Menu(pointOnLine(t, view, 2))
+	assert.True(t, view.MenuOpen())
+	assert.Equal(t, 2, asked.Line)
+	assert.Empty(t, asked.Selection, "the line pressed isn't selected")
+}
+
+func TestMenuOnTheChangeInFocus(t *testing.T) {
+	view := wideView(t, "..+..")
+	var asked Target
+	view.OnContextMenu = func(target Target) []MenuItem {
+		asked = target
+		return []MenuItem{{Label: "Explain"}}
+	}
+	view.openMenuOnChange()
+	assert.True(t, view.MenuOpen())
+	assert.Equal(t, 2, asked.Line)
+	row, _ := view.code.Where(diff.New, 2)
+	assert.Equal(t, row.Max.Y, view.menu.at.Y, "under its line")
+
+	view.CloseMenu()
+	view.code.SetChange(-1)
+	view.openMenuOnChange()
+	assert.False(t, view.MenuOpen())
+	assert.NotEmpty(t, view.Notices.Notice())
 }
 
 func TestOpenMenu(t *testing.T) {
@@ -67,11 +93,11 @@ func TestOpenMenu(t *testing.T) {
 	view.openMenu(Target{File: view.file, Line: 0, Change: -1}, image.Pt(10, 10), true)
 	assert.False(t, view.MenuOpen(), "no entries, no menu")
 
-	view.current = 0
+	view.code.SetChange(0)
 	view.openMenu(Target{File: view.file, Line: 3, Change: 1}, image.Pt(10, 10), true)
 	require.True(t, view.MenuOpen())
 	assert.Equal(t, 1, asked.Change)
-	assert.Equal(t, 1, view.current, "the change right-clicked comes into focus")
+	assert.Equal(t, 1, view.Current(), "the change right-clicked comes into focus")
 	assert.Equal(t, 1, view.menu.selected, "the first entry that isn't a separator")
 }
 
